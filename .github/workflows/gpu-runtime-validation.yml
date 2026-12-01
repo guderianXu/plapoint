@@ -32,7 +32,7 @@ jobs:
         uses: actions/checkout@v7
         with:
           repository: guderianXu/plamatrix
-          ref: 81b72db8c95b64409d477273619b825d0ed2706c
+          ref: 85be21304fab1253d762cf66bcb4ff4ef270bf09
           path: plamatrix
       - name: Install build dependencies
         run: sudo apt-get update && sudo apt-get install -y libboost-dev libeigen3-dev libgtest-dev ninja-build
