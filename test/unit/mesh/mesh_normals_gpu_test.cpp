@@ -8,8 +8,8 @@
 #include <vector>
 
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/execution.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/filters/detail/geometry_bridge.h>
@@ -20,7 +20,7 @@
 namespace
 {
 
-    using CpuFloatCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using CpuFloatCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
     using FloatMatrix = plamatrix::MatrixXf;
     using IntMatrix = plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic>;
 
@@ -277,7 +277,7 @@ TEST(MeshNormalsGpuTest, ResidentResultRetainsContextAndWaitsForInputStream)
     FloatMatrix updated = expected.points();
     updated(0, 2) = 2.0f;
     expected.setPoints(updated);
-    std::weak_ptr<plamatrix::internal::ExecutionContext> owner;
+    std::weak_ptr<plamatrix::backend::v1::ExecutionContext> owner;
     const auto result = [&]()
     {
         auto input = makeRaisedFanMesh().toGpu();

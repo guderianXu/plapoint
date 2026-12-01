@@ -5,7 +5,7 @@
 #include <limits>
 #include <stdexcept>
 
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 namespace plapoint
 {
@@ -16,7 +16,7 @@ namespace detail
 
 template <typename Scalar>
 void validateRadiusArguments(
-    const plamatrix::internal::ResidentMatrix<Scalar>& queries,
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& queries,
     Scalar radius,
     int maximum,
     std::uint64_t cloud_revision)

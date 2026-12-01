@@ -13,8 +13,8 @@
 #include <plapoint/search/kdtree.h>
 #include <plamatrix/dense/matrix.h>
 #include <plamatrix/dense/matrix_self_adjoint.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 #include <array>
 #include <atomic>
 #include <cmath>
@@ -32,7 +32,7 @@
 
 namespace plapoint {
 
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 class MatrixNormalEstimation
 {
 public:
@@ -55,20 +55,20 @@ public:
         if (!_cloud) throw std::runtime_error("MatrixNormalEstimation: input cloud not set");
         if (!_tree)  throw std::runtime_error("MatrixNormalEstimation: search method not set");
 
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
 #ifndef PLAPOINT_WITH_CUDA
             throw std::runtime_error("MatrixNormalEstimation GPU requires PLAPOINT_WITH_CUDA=ON");
 #else
             if (_k > 32)
             {
-                return plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(
+                return plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(
                     computeHostNormals(), _cloud->executionContext());
             }
             gpu::GpuSpatialIndex<Scalar> index;
             index.buildAdaptive(*_cloud);
             gpu::NormalEstimationGpuWorkspace<Scalar> workspace;
-            plamatrix::internal::ResidentMatrix<Scalar> normals(
+            plamatrix::backend::v1::ResidentMatrix<Scalar> normals(
                 static_cast<plamatrix::Index>(_cloud->size()), 3, _cloud->executionContext());
             gpu::estimateNormalsAsync(*_cloud, index, _k, normals, workspace, nullptr);
             PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(nullptr));
@@ -225,7 +225,7 @@ namespace detail
 /// Execute normal estimation against the internal device-backed cloud.
 template <typename Scalar>
 plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> estimateNormalsDeviceCloud(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& input,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& input,
     int k,
     ProcessingDevice device,
     ProcessingReport* report = nullptr)
@@ -236,11 +236,11 @@ plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> estimateNormal
         !ProcessingPolicy::autoPrefersNeighborhoodGpu(input.size(), estimated_neighbors))
     {
         auto cloud = detail::nonOwningCloudPtr(input);
-        auto tree = std::make_shared<search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+        auto tree = std::make_shared<search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
         tree->setInputCloud(cloud);
         tree->build();
 
-        MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> estimator;
+        MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> estimator;
         estimator.setInputCloud(cloud);
         estimator.setSearchMethod(tree);
         estimator.setKSearch(k);
@@ -272,14 +272,14 @@ plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> estimateNormal
                 {
                     auto gpu_cloud_value = input.toGpu();
                     auto gpu_cloud = std::make_shared<
-                        const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>>(
+                        const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>>(
                             std::move(gpu_cloud_value));
                     auto tree = std::make_shared<
-                        search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+                        search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
                     tree->setInputCloud(gpu_cloud);
                     tree->build();
 
-                    MatrixNormalEstimation<Scalar, plamatrix::internal::Device::GPU> estimator;
+                    MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::GPU> estimator;
                     estimator.setInputCloud(gpu_cloud);
                     estimator.setSearchMethod(tree);
                     estimator.setKSearch(k);
@@ -363,11 +363,11 @@ plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> estimateNormal
     }
 
     auto cloud = detail::nonOwningCloudPtr(input);
-    auto tree = std::make_shared<search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> estimator;
+    MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> estimator;
     estimator.setInputCloud(cloud);
     estimator.setSearchMethod(tree);
     estimator.setKSearch(k);

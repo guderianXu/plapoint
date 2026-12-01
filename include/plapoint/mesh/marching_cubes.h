@@ -9,7 +9,7 @@
 #include <tuple>
 #include <vector>
 
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #include <plamatrix/dense/matrix.h>
 
 namespace plapoint {

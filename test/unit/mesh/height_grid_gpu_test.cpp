@@ -7,7 +7,7 @@
 #include <gtest/gtest.h>
 
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/mesh/height_grid.h>
@@ -22,11 +22,11 @@ namespace
 {
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using CpuMatrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
 #ifdef PLAPOINT_WITH_CUDA
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     bool hasCudaDevice()
     {
@@ -359,7 +359,7 @@ TEST(HeightGridGpuTest, DoubleDeviceBuildAndFillMatchCpu)
     SKIP_IF_NO_GPU();
 
     using DoubleMatrix = plamatrix::MatrixXd;
-    using DoubleCpuCloud = plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>;
+    using DoubleCpuCloud = plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>;
     DoubleMatrix points(4, 3);
     points.operator()(0, 0) = 0.0;
     points.operator()(0, 1) = 0.0;

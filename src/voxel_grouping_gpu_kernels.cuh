@@ -10,12 +10,12 @@
 
 #include <cuda_runtime.h>
 
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/ops/grouping.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/grouping.h>
 #include <utility>
-#include <plamatrix/internal/ops/indexing.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
+#include <plamatrix/backend/v1/indexing.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/execution.h>
 
 #include <plapoint/gpu/cuda_check.h>
 
@@ -93,7 +93,7 @@ namespace plapoint
                                                           Scalar cell_x,
                                                           Scalar cell_y,
                                                           Scalar cell_z,
-                                                          plamatrix::internal::Int32Key3* keys,
+                                                          plamatrix::backend::v1::Int32Key3* keys,
                                                           plamatrix::Index* indices,
                                                           int* error_code)
             {
@@ -103,7 +103,7 @@ namespace plapoint
                     return;
                 }
 
-                plamatrix::internal::Int32Key3 key{};
+                plamatrix::backend::v1::Int32Key3 key{};
                 int error = checkedVoxelCoordinate(points[row], origin_x, cell_x, key.x);
                 if (error == 0)
                 {
@@ -198,7 +198,7 @@ namespace plapoint
                                                Scalar* output,
                                                int* point_remap,
                                                const char* operation,
-                                               plamatrix::internal::ExecutionContext& context,
+                                               plamatrix::backend::v1::ExecutionContext& context,
                                                cudaStream_t stream)
             {
                 if (point_count <= 0)
@@ -207,12 +207,12 @@ namespace plapoint
                 }
 
                 const auto matrix_count = static_cast<plamatrix::Index>(point_count);
-                auto keys = plamatrix::internal::ResidentMatrix<plamatrix::internal::Int32Key3>(matrix_count, 1, context);
-                auto indices = plamatrix::internal::ResidentMatrix<plamatrix::Index>(matrix_count, 1, context);
-                auto sorted_keys = plamatrix::internal::ResidentMatrix<plamatrix::internal::Int32Key3>(matrix_count, 1, context);
-                auto sorted_indices = plamatrix::internal::ResidentMatrix<plamatrix::Index>(matrix_count, 1, context);
-                auto group_counts = plamatrix::internal::ResidentMatrix<plamatrix::Index>(matrix_count, 1, context);
-                auto run_count = plamatrix::internal::ResidentMatrix<plamatrix::Index>(1, 1, context);
+                auto keys = plamatrix::backend::v1::ResidentMatrix<plamatrix::backend::v1::Int32Key3>(matrix_count, 1, context);
+                auto indices = plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>(matrix_count, 1, context);
+                auto sorted_keys = plamatrix::backend::v1::ResidentMatrix<plamatrix::backend::v1::Int32Key3>(matrix_count, 1, context);
+                auto sorted_indices = plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>(matrix_count, 1, context);
+                auto group_counts = plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>(matrix_count, 1, context);
+                auto run_count = plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>(1, 1, context);
                 DeviceBuffer<int> key_error(1);
                 HostPinnedBuffer<VoxelGroupingMetadata> host_metadata(1);
                 auto* metadata = host_metadata.get();
@@ -235,25 +235,25 @@ namespace plapoint
                                                                                                  key_error.get());
                 PLAPOINT_CHECK_CUDA(cudaGetLastError());
 
-                plamatrix::internal::GroupingWorkspace grouping_workspace;
-                plamatrix::internal::sortByKeyAsync(std::as_const(keys).template view<plamatrix::internal::Device::GPU>(),
-                                          std::as_const(indices).template view<plamatrix::internal::Device::GPU>(),
-                                          sorted_keys.template view<plamatrix::internal::Device::GPU>(),
-                                          sorted_indices.template view<plamatrix::internal::Device::GPU>(),
+                plamatrix::backend::v1::GroupingWorkspace grouping_workspace;
+                plamatrix::backend::v1::sortByKeyAsync(std::as_const(keys).template view<plamatrix::backend::v1::Device::GPU>(),
+                                          std::as_const(indices).template view<plamatrix::backend::v1::Device::GPU>(),
+                                          sorted_keys.template view<plamatrix::backend::v1::Device::GPU>(),
+                                          sorted_indices.template view<plamatrix::backend::v1::Device::GPU>(),
                                           grouping_workspace,
                                           stream);
                 // Stream ordering makes the original key/index inputs reusable after sorting: RLE writes
                 // unique keys back into keys, and the scan writes group offsets back into indices.
-                plamatrix::internal::runLengthEncodeAsync(std::as_const(sorted_keys).template view<plamatrix::internal::Device::GPU>(),
-                                                keys.template view<plamatrix::internal::Device::GPU>(),
-                                                group_counts.template view<plamatrix::internal::Device::GPU>(),
-                                                run_count.template view<plamatrix::internal::Device::GPU>(),
+                plamatrix::backend::v1::runLengthEncodeAsync(std::as_const(sorted_keys).template view<plamatrix::backend::v1::Device::GPU>(),
+                                                keys.template view<plamatrix::backend::v1::Device::GPU>(),
+                                                group_counts.template view<plamatrix::backend::v1::Device::GPU>(),
+                                                run_count.template view<plamatrix::backend::v1::Device::GPU>(),
                                                 grouping_workspace,
                                                 stream);
 
-                plamatrix::internal::IndexingWorkspace scan_workspace;
-                plamatrix::internal::exclusiveScanAsync(std::as_const(group_counts).template view<plamatrix::internal::Device::GPU>(),
-                                              indices.template view<plamatrix::internal::Device::GPU>(),
+                plamatrix::backend::v1::IndexingWorkspace scan_workspace;
+                plamatrix::backend::v1::exclusiveScanAsync(std::as_const(group_counts).template view<plamatrix::backend::v1::Device::GPU>(),
+                                              indices.template view<plamatrix::backend::v1::Device::GPU>(),
                                               scan_workspace,
                                               stream);
                 PLAPOINT_CHECK_CUDA(cudaMemcpyAsync(

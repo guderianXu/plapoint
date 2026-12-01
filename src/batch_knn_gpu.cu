@@ -10,10 +10,9 @@
 #include <string>
 #include <vector>
 
-#include <plamatrix/internal/core/execution_context.h>
+#include <plamatrix/backend/v1/execution.h>
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/core/backend.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 // Forward-declare the kernel from knn_gpu.cu
 namespace plapoint { namespace gpu {
@@ -156,11 +155,11 @@ void batchKnnMatrixImpl(
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>& out_dists)
 {
     validateMatrixKnnInputs(queries, data, K, out_indices, out_dists);
-    auto context = plamatrix::internal::ExecutionContext::create({plamatrix::internal::Backend::Cuda, 0});
-    auto d_queries = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(queries, context);
-    auto d_data = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(data, context);
-    plamatrix::internal::ResidentMatrix<int> d_indices(queries.rows(), K, context);
-    plamatrix::internal::ResidentMatrix<Scalar> d_dists(queries.rows(), K, context);
+    auto context = plamatrix::backend::v1::ExecutionContext::create({plamatrix::backend::v1::Backend::Cuda, 0});
+    auto d_queries = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(queries, context);
+    auto d_data = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(data, context);
+    plamatrix::backend::v1::ResidentMatrix<int> d_indices(queries.rows(), K, context);
+    plamatrix::backend::v1::ResidentMatrix<Scalar> d_dists(queries.rows(), K, context);
     batchKnnDevice(d_queries, d_data, K, d_indices, d_dists);
     out_indices = d_indices.toHostMatrix();
     out_dists = d_dists.toHostMatrix();
@@ -291,11 +290,11 @@ void batchKnnDeviceColumnMajorAsync(const double* d_queries, int M,
 
 template <typename Scalar>
 void batchKnnDeviceMatrixImpl(
-    const plamatrix::internal::ResidentMatrix<Scalar>& queries,
-    const plamatrix::internal::ResidentMatrix<Scalar>& data,
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& queries,
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& data,
     int K,
-    plamatrix::internal::ResidentMatrix<int>& out_indices,
-    plamatrix::internal::ResidentMatrix<Scalar>& out_dists,
+    plamatrix::backend::v1::ResidentMatrix<int>& out_indices,
+    plamatrix::backend::v1::ResidentMatrix<Scalar>& out_dists,
     cudaStream_t stream,
     bool synchronize)
 {
@@ -319,42 +318,42 @@ void batchKnnDeviceMatrixImpl(
 }
 
 void batchKnnDevice(
-    const plamatrix::internal::ResidentMatrix<float>& queries,
-    const plamatrix::internal::ResidentMatrix<float>& data,
+    const plamatrix::backend::v1::ResidentMatrix<float>& queries,
+    const plamatrix::backend::v1::ResidentMatrix<float>& data,
     int K,
-    plamatrix::internal::ResidentMatrix<int>& out_indices,
-    plamatrix::internal::ResidentMatrix<float>& out_dists)
+    plamatrix::backend::v1::ResidentMatrix<int>& out_indices,
+    plamatrix::backend::v1::ResidentMatrix<float>& out_dists)
 {
     batchKnnDeviceMatrixImpl<float>(queries, data, K, out_indices, out_dists, 0, true);
 }
 
 void batchKnnDevice(
-    const plamatrix::internal::ResidentMatrix<double>& queries,
-    const plamatrix::internal::ResidentMatrix<double>& data,
+    const plamatrix::backend::v1::ResidentMatrix<double>& queries,
+    const plamatrix::backend::v1::ResidentMatrix<double>& data,
     int K,
-    plamatrix::internal::ResidentMatrix<int>& out_indices,
-    plamatrix::internal::ResidentMatrix<double>& out_dists)
+    plamatrix::backend::v1::ResidentMatrix<int>& out_indices,
+    plamatrix::backend::v1::ResidentMatrix<double>& out_dists)
 {
     batchKnnDeviceMatrixImpl<double>(queries, data, K, out_indices, out_dists, 0, true);
 }
 
 void batchKnnDeviceAsync(
-    const plamatrix::internal::ResidentMatrix<float>& queries,
-    const plamatrix::internal::ResidentMatrix<float>& data,
+    const plamatrix::backend::v1::ResidentMatrix<float>& queries,
+    const plamatrix::backend::v1::ResidentMatrix<float>& data,
     int K,
-    plamatrix::internal::ResidentMatrix<int>& out_indices,
-    plamatrix::internal::ResidentMatrix<float>& out_dists,
+    plamatrix::backend::v1::ResidentMatrix<int>& out_indices,
+    plamatrix::backend::v1::ResidentMatrix<float>& out_dists,
     cudaStream_t stream)
 {
     batchKnnDeviceMatrixImpl<float>(queries, data, K, out_indices, out_dists, stream, false);
 }
 
 void batchKnnDeviceAsync(
-    const plamatrix::internal::ResidentMatrix<double>& queries,
-    const plamatrix::internal::ResidentMatrix<double>& data,
+    const plamatrix::backend::v1::ResidentMatrix<double>& queries,
+    const plamatrix::backend::v1::ResidentMatrix<double>& data,
     int K,
-    plamatrix::internal::ResidentMatrix<int>& out_indices,
-    plamatrix::internal::ResidentMatrix<double>& out_dists,
+    plamatrix::backend::v1::ResidentMatrix<int>& out_indices,
+    plamatrix::backend::v1::ResidentMatrix<double>& out_dists,
     cudaStream_t stream)
 {
     batchKnnDeviceMatrixImpl<double>(queries, data, K, out_indices, out_dists, stream, false);

@@ -16,7 +16,7 @@
 #ifdef PLAPOINT_WITH_CUDA
 #include <plapoint/gpu/cuda_check.h>
 #endif
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 namespace plapoint {
 
@@ -44,38 +44,38 @@ bool isProcessingDeviceAvailable(ProcessingDevice device) noexcept
 }
 
 // PointCloud
-template class plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-template class plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>;
+template class plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+template class plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>;
 
 // KdTree
-template class search::internal::DeviceKdTree<float, plamatrix::internal::Device::CPU>;
-template class search::internal::DeviceKdTree<double, plamatrix::internal::Device::CPU>;
+template class search::internal::DeviceKdTree<float, plamatrix::backend::v1::Device::CPU>;
+template class search::internal::DeviceKdTree<double, plamatrix::backend::v1::Device::CPU>;
 
 // Filters
-template class Filter<float,  plamatrix::internal::Device::CPU>;
-template class Filter<double, plamatrix::internal::Device::CPU>;
+template class Filter<float,  plamatrix::backend::v1::Device::CPU>;
+template class Filter<double, plamatrix::backend::v1::Device::CPU>;
 
-template class VoxelGrid<float,  plamatrix::internal::Device::CPU>;
-template class VoxelGrid<double, plamatrix::internal::Device::CPU>;
+template class VoxelGrid<float,  plamatrix::backend::v1::Device::CPU>;
+template class VoxelGrid<double, plamatrix::backend::v1::Device::CPU>;
 
-template class StatisticalOutlierRemoval<float,  plamatrix::internal::Device::CPU>;
-template class StatisticalOutlierRemoval<double, plamatrix::internal::Device::CPU>;
+template class StatisticalOutlierRemoval<float,  plamatrix::backend::v1::Device::CPU>;
+template class StatisticalOutlierRemoval<double, plamatrix::backend::v1::Device::CPU>;
 
-template class RadiusOutlierRemoval<float,  plamatrix::internal::Device::CPU>;
-template class RadiusOutlierRemoval<double, plamatrix::internal::Device::CPU>;
+template class RadiusOutlierRemoval<float,  plamatrix::backend::v1::Device::CPU>;
+template class RadiusOutlierRemoval<double, plamatrix::backend::v1::Device::CPU>;
 
-template class UniformDownsample<float,  plamatrix::internal::Device::CPU>;
-template class UniformDownsample<double, plamatrix::internal::Device::CPU>;
+template class UniformDownsample<float,  plamatrix::backend::v1::Device::CPU>;
+template class UniformDownsample<double, plamatrix::backend::v1::Device::CPU>;
 
 // Features
-template class MatrixNormalEstimation<float,  plamatrix::internal::Device::CPU>;
-template class MatrixNormalEstimation<double, plamatrix::internal::Device::CPU>;
+template class MatrixNormalEstimation<float,  plamatrix::backend::v1::Device::CPU>;
+template class MatrixNormalEstimation<double, plamatrix::backend::v1::Device::CPU>;
 
-template class NormalRefinement<float,  plamatrix::internal::Device::CPU>;
-template class NormalRefinement<double, plamatrix::internal::Device::CPU>;
+template class NormalRefinement<float,  plamatrix::backend::v1::Device::CPU>;
+template class NormalRefinement<double, plamatrix::backend::v1::Device::CPU>;
 
 // Registration
-template class MatrixIterativeClosestPoint<float,  plamatrix::internal::Device::CPU>;
-template class MatrixIterativeClosestPoint<double, plamatrix::internal::Device::CPU>;
+template class MatrixIterativeClosestPoint<float,  plamatrix::backend::v1::Device::CPU>;
+template class MatrixIterativeClosestPoint<double, plamatrix::backend::v1::Device::CPU>;
 
 } // namespace plapoint

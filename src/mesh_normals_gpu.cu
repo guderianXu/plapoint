@@ -18,9 +18,9 @@
 
 #include <plapoint/gpu/cuda_check.h>
 #include <plapoint/gpu/mesh_normals.h>
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 namespace plapoint
 {
@@ -33,10 +33,10 @@ namespace plapoint
             constexpr int kBlockSize = 256;
 
             template <typename Scalar>
-            void validateCudaMesh(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh, cudaStream_t stream)
+            void validateCudaMesh(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh, cudaStream_t stream)
             {
                 const auto& context = mesh.executionContext();
-                if (!context || context->backend() != plamatrix::internal::Backend::Cuda)
+                if (!context || context->backend() != plamatrix::backend::v1::Backend::Cuda)
                 {
                     throw std::invalid_argument("GPU mesh operations require a CUDA execution context");
                 }
@@ -62,15 +62,15 @@ namespace plapoint
             }
 
             template <typename T>
-            std::size_t checkedMatrixByteCount(const plamatrix::internal::ResidentMatrix<T>& matrix, const char* label)
+            std::size_t checkedMatrixByteCount(const plamatrix::backend::v1::ResidentMatrix<T>& matrix, const char* label)
             {
                 return gpu::detail::checkedAllocationBytes<T>(static_cast<std::size_t>(matrix.size()), label);
             }
 
             template <typename T>
-            plamatrix::internal::ResidentMatrix<T> cloneGpuMatrix(const plamatrix::internal::ResidentMatrix<T>& src, cudaStream_t stream)
+            plamatrix::backend::v1::ResidentMatrix<T> cloneGpuMatrix(const plamatrix::backend::v1::ResidentMatrix<T>& src, cudaStream_t stream)
             {
-                plamatrix::internal::ResidentMatrix<T> dst(src.rows(), src.cols(), src.context());
+                plamatrix::backend::v1::ResidentMatrix<T> dst(src.rows(), src.cols(), src.context());
                 if (src.size() == 0)
                 {
                     return dst;
@@ -83,24 +83,24 @@ namespace plapoint
             }
 
             template <typename Scalar>
-            plamatrix::internal::ResidentMatrix<int> cloneFacesOrEmpty(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh,
+            plamatrix::backend::v1::ResidentMatrix<int> cloneFacesOrEmpty(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh,
                                                              cudaStream_t stream)
             {
                 if (mesh.hasFaces())
                 {
                     return cloneGpuMatrix(*mesh.faces(), stream);
                 }
-                return plamatrix::internal::ResidentMatrix<int>(0, 3, *mesh.executionContext());
+                return plamatrix::backend::v1::ResidentMatrix<int>(0, 3, *mesh.executionContext());
             }
 
             template <typename Scalar>
-            plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>
-            makeCloudWithCopiedAttributes(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh,
-                                          plamatrix::internal::ResidentMatrix<Scalar>&& points,
+            plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>
+            makeCloudWithCopiedAttributes(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh,
+                                          plamatrix::backend::v1::ResidentMatrix<Scalar>&& points,
                                           bool copy_normals,
                                           cudaStream_t stream)
             {
-                plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> out(std::move(points), mesh.executionContext());
+                plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU> out(std::move(points), mesh.executionContext());
                 if (copy_normals && mesh.hasNormals())
                 {
                     out.setNormals(cloneGpuMatrix(*mesh.normals(), stream));
@@ -306,7 +306,7 @@ namespace plapoint
             }
 
             template <typename Scalar>
-            double reduceColumnSum(const plamatrix::internal::ResidentMatrix<Scalar>& matrix,
+            double reduceColumnSum(const plamatrix::backend::v1::ResidentMatrix<Scalar>& matrix,
                                    int row_count,
                                    int col,
                                    cudaStream_t stream)
@@ -324,8 +324,8 @@ namespace plapoint
             }
 
             template <typename Scalar>
-            double reduceNormalCentroidDot(const plamatrix::internal::ResidentMatrix<Scalar>& points,
-                                           const plamatrix::internal::ResidentMatrix<Scalar>& normals,
+            double reduceNormalCentroidDot(const plamatrix::backend::v1::ResidentMatrix<Scalar>& points,
+                                           const plamatrix::backend::v1::ResidentMatrix<Scalar>& normals,
                                            int point_count,
                                            double cx,
                                            double cy,
@@ -345,7 +345,7 @@ namespace plapoint
             }
 
             template <typename Scalar>
-            std::vector<std::vector<int>> buildNeighbors(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh,
+            std::vector<std::vector<int>> buildNeighbors(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh,
                                                          int point_count)
             {
                 std::vector<std::vector<int>> neighbors(static_cast<std::size_t>(point_count));
@@ -378,7 +378,7 @@ namespace plapoint
             }
 
             template <typename Scalar>
-            std::vector<unsigned char> buildBoundaryFlags(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh,
+            std::vector<unsigned char> buildBoundaryFlags(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh,
                                                           int point_count)
             {
                 std::vector<unsigned char> flags(static_cast<std::size_t>(point_count), 0);
@@ -459,8 +459,8 @@ namespace plapoint
             }
 
             template <typename Scalar>
-            void runLaplacianStep(plamatrix::internal::ResidentMatrix<Scalar>& current,
-                                  plamatrix::internal::ResidentMatrix<Scalar>& scratch,
+            void runLaplacianStep(plamatrix::backend::v1::ResidentMatrix<Scalar>& current,
+                                  plamatrix::backend::v1::ResidentMatrix<Scalar>& scratch,
                                   const int* d_offsets,
                                   const int* d_indices,
                                   const unsigned char* d_boundary_flags,
@@ -488,15 +488,15 @@ namespace plapoint
             }
 
             template <typename Scalar>
-            plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>
-            recomputeVertexNormalsImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh, cudaStream_t stream)
+            plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>
+            recomputeVertexNormalsImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh, cudaStream_t stream)
             {
                 const int point_count = checkedIntCount(mesh.points().rows(), "point count");
                 const int face_count = mesh.hasFaces() ? checkedIntCount(mesh.faces()->rows(), "face count") : 0;
 
                 auto points = cloneGpuMatrix(mesh.points(), stream);
                 auto out = makeCloudWithCopiedAttributes(mesh, std::move(points), false, stream);
-                plamatrix::internal::ResidentMatrix<Scalar> normals(mesh.points().rows(), 3, *mesh.executionContext());
+                plamatrix::backend::v1::ResidentMatrix<Scalar> normals(mesh.points().rows(), 3, *mesh.executionContext());
 
                 if (point_count > 0)
                 {
@@ -527,8 +527,8 @@ namespace plapoint
             }
 
             template <typename Scalar>
-            plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>
-            orientNormalsOutwardFromCentroidImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh,
+            plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>
+            orientNormalsOutwardFromCentroidImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh,
                                                  cudaStream_t stream)
             {
                 auto points = cloneGpuMatrix(mesh.points(), stream);
@@ -571,8 +571,8 @@ namespace plapoint
             }
 
             template <typename Scalar>
-            plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>
-            taubinSmoothImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh,
+            plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>
+            taubinSmoothImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh,
                              int iterations,
                              Scalar lambda,
                              Scalar mu,
@@ -601,7 +601,7 @@ namespace plapoint
                 auto d_boundary_flags = uploadVector(boundary_flags, stream);
 
                 auto current = cloneGpuMatrix(mesh.points(), stream);
-                plamatrix::internal::ResidentMatrix<Scalar> scratch(mesh.points().rows(), 3, *mesh.executionContext());
+                plamatrix::backend::v1::ResidentMatrix<Scalar> scratch(mesh.points().rows(), 3, *mesh.executionContext());
                 for (int iter = 0; iter < iterations; ++iter)
                 {
                     runLaplacianStep(current,
@@ -635,35 +635,35 @@ namespace plapoint
 
         } // namespace
 
-        plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>
-        recomputeVertexNormals(const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>& mesh, cudaStream_t stream)
+        plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>
+        recomputeVertexNormals(const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>& mesh, cudaStream_t stream)
         {
             validateCudaMesh(mesh, stream);
             return recomputeVertexNormalsImpl(mesh, stream);
         }
 
-        plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>
-        recomputeVertexNormals(const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>& mesh, cudaStream_t stream)
+        plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>
+        recomputeVertexNormals(const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>& mesh, cudaStream_t stream)
         {
             validateCudaMesh(mesh, stream);
             return recomputeVertexNormalsImpl(mesh, stream);
         }
 
-        plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>
-        orientNormalsOutwardFromCentroid(const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>& mesh, cudaStream_t stream)
+        plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>
+        orientNormalsOutwardFromCentroid(const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>& mesh, cudaStream_t stream)
         {
             validateCudaMesh(mesh, stream);
             return orientNormalsOutwardFromCentroidImpl(mesh, stream);
         }
 
-        plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>
-        orientNormalsOutwardFromCentroid(const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>& mesh, cudaStream_t stream)
+        plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>
+        orientNormalsOutwardFromCentroid(const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>& mesh, cudaStream_t stream)
         {
             validateCudaMesh(mesh, stream);
             return orientNormalsOutwardFromCentroidImpl(mesh, stream);
         }
 
-        plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU> taubinSmooth(const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>& mesh,
+        plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU> taubinSmooth(const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>& mesh,
                                                                int iterations,
                                                                float lambda,
                                                                float mu,
@@ -674,7 +674,7 @@ namespace plapoint
             return taubinSmoothImpl(mesh, iterations, lambda, mu, fix_boundary, stream);
         }
 
-        plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU> taubinSmooth(const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>& mesh,
+        plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU> taubinSmooth(const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>& mesh,
                                                                 int iterations,
                                                                 double lambda,
                                                                 double mu,

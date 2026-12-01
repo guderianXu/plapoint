@@ -9,7 +9,7 @@
 
 #include <plapoint/features/normal_estimation.h>
 #include <plapoint/opencl/opencl_runtime.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #ifdef PLAPOINT_WITH_CUDA
 #include <plapoint/gpu/cuda_check.h>
 #endif

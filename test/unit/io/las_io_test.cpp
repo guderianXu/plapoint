@@ -10,7 +10,7 @@
 #include <limits>
 #include <stdexcept>
 #include <string>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 namespace {
 

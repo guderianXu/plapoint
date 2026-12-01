@@ -4,7 +4,7 @@ This document describes the CUDA Marching Cubes, HeightGrid, and Poisson solver 
 
 ## Marching Cubes
 
-`gpu::marchingCubes()` accepts a CUDA `plamatrix::internal::ResidentMatrix` column vector containing
+`gpu::marchingCubes()` accepts a CUDA `plamatrix::backend::v1::ResidentMatrix` column vector containing
 `(nx + 1) * (ny + 1) * (nz + 1)` scalar samples in x-fastest order. It counts triangles,
 computes deterministic offsets, and returns a GPU `PointCloud` containing vertices and faces.
 Bounds are `std::array<Scalar, 3>`, matching the CPU Marching Cubes API.

@@ -6,11 +6,11 @@
 #include <optional>
 #include <vector>
 
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 #ifdef PLAPOINT_WITH_CUDA
-#include <plamatrix/internal/ops/reduction.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
+#include <plamatrix/backend/v1/reduction.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/execution.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/gpu/spatial_index.h>
@@ -42,25 +42,25 @@ public:
 
 private:
     template <typename OtherScalar>
-    friend plamatrix::internal::ResidentMatrix<std::uint8_t>
+    friend plamatrix::backend::v1::ResidentMatrix<std::uint8_t>
     radiusOutlierRemovalKeepMaskDevice(
-        const plapoint::internal::DeviceCloud<OtherScalar, plamatrix::internal::Device::GPU>&,
+        const plapoint::internal::DeviceCloud<OtherScalar, plamatrix::backend::v1::Device::GPU>&,
         OtherScalar,
         int,
         OutlierRemovalGpuWorkspace<OtherScalar>&,
         cudaStream_t);
 
     template <typename OtherScalar>
-    friend plamatrix::internal::ResidentMatrix<std::uint8_t>
+    friend plamatrix::backend::v1::ResidentMatrix<std::uint8_t>
     statisticalOutlierRemovalKeepMaskDevice(
-        const plapoint::internal::DeviceCloud<OtherScalar, plamatrix::internal::Device::GPU>&,
+        const plapoint::internal::DeviceCloud<OtherScalar, plamatrix::backend::v1::Device::GPU>&,
         int,
         OtherScalar,
         OutlierRemovalGpuWorkspace<OtherScalar>&,
         cudaStream_t);
 
     void ensureBuffers(plamatrix::Index rows,
-                       const std::shared_ptr<plamatrix::internal::ExecutionContext>& context)
+                       const std::shared_ptr<plamatrix::backend::v1::ExecutionContext>& context)
     {
         if (_context != context)
         {
@@ -81,11 +81,11 @@ private:
 
     GpuSpatialIndex<Scalar> _index;
     GpuSpatialQueryWorkspace<Scalar> _queryWorkspace;
-    std::shared_ptr<plamatrix::internal::ExecutionContext> _context;
-    std::optional<plamatrix::internal::ResidentMatrix<double>> _meanDistances;
-    std::optional<plamatrix::internal::ResidentMatrix<double>> _finiteWeights;
-    std::optional<plamatrix::internal::ResidentMatrix<double>> _invalidDistances;
-    std::optional<plamatrix::internal::ResidentMatrix<double>> _squaredDeviations;
+    std::shared_ptr<plamatrix::backend::v1::ExecutionContext> _context;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<double>> _meanDistances;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<double>> _finiteWeights;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<double>> _invalidDistances;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<double>> _squaredDeviations;
     GpuOutlierRemovalBackend _lastBackend = GpuOutlierRemovalBackend::None;
     std::size_t _indexBuildCount = 0;
 };
@@ -99,19 +99,19 @@ std::vector<int> removedIndicesFromKeepMask(const std::vector<std::uint8_t>& kee
 
 /// Download the byte keep mask for compatibility diagnostics only.
 std::vector<std::uint8_t> keepMaskToHost(
-    const plamatrix::internal::ResidentMatrix<std::uint8_t>& keep_mask);
+    const plamatrix::backend::v1::ResidentMatrix<std::uint8_t>& keep_mask);
 
 #ifdef PLAPOINT_WITH_CUDA
 /// Stably compact removed source indices on the device and download only those indices.
 std::vector<int> removedIndicesFromKeepMaskDevice(
-    const plamatrix::internal::ResidentMatrix<std::uint8_t>& keep_mask,
+    const plamatrix::backend::v1::ResidentMatrix<std::uint8_t>& keep_mask,
     cudaStream_t stream = nullptr);
 
 /// Indexed RadiusOutlierRemoval mask. The returned ordinary allocation is independent of workspace.
 template <typename Scalar>
-plamatrix::internal::ResidentMatrix<std::uint8_t>
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t>
 radiusOutlierRemovalKeepMaskDevice(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     Scalar radius,
     int min_neighbors,
     OutlierRemovalGpuWorkspace<Scalar>& workspace,
@@ -119,9 +119,9 @@ radiusOutlierRemovalKeepMaskDevice(
 
 /// Indexed StatisticalOutlierRemoval mask. The returned ordinary allocation is independent of workspace.
 template <typename Scalar>
-plamatrix::internal::ResidentMatrix<std::uint8_t>
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t>
 statisticalOutlierRemovalKeepMaskDevice(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     int mean_k,
     Scalar stddev_mul,
     OutlierRemovalGpuWorkspace<Scalar>& workspace,
@@ -138,15 +138,15 @@ std::vector<std::uint8_t> radiusOutlierRemovalKeepMaskDeviceColumnMajor(
 
 /// Compute the RadiusOutlierRemoval keep-mask into PlaMatrix GPU storage.
 /// The input must own a shared CUDA execution context; the result retains it.
-plamatrix::internal::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskDevice(
-    const plamatrix::internal::ResidentMatrix<float>& points,
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskDevice(
+    const plamatrix::backend::v1::ResidentMatrix<float>& points,
     float radius,
     int min_neighbors);
 
 /// Compute the RadiusOutlierRemoval keep-mask into PlaMatrix GPU storage.
 /// The input must own a shared CUDA execution context; the result retains it.
-plamatrix::internal::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskDevice(
-    const plamatrix::internal::ResidentMatrix<double>& points,
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskDevice(
+    const plamatrix::backend::v1::ResidentMatrix<double>& points,
     double radius,
     int min_neighbors);
 
@@ -160,15 +160,15 @@ std::vector<std::uint8_t> statisticalOutlierRemovalKeepMaskDeviceColumnMajor(
 
 /// Compute the StatisticalOutlierRemoval keep-mask into PlaMatrix GPU storage.
 /// The input must own a shared CUDA execution context; the result retains it.
-plamatrix::internal::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepMaskDevice(
-    const plamatrix::internal::ResidentMatrix<float>& points,
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepMaskDevice(
+    const plamatrix::backend::v1::ResidentMatrix<float>& points,
     int mean_k,
     float stddev_mul);
 
 /// Compute the StatisticalOutlierRemoval keep-mask into PlaMatrix GPU storage.
 /// The input must own a shared CUDA execution context; the result retains it.
-plamatrix::internal::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepMaskDevice(
-    const plamatrix::internal::ResidentMatrix<double>& points,
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepMaskDevice(
+    const plamatrix::backend::v1::ResidentMatrix<double>& points,
     int mean_k,
     double stddev_mul);
 

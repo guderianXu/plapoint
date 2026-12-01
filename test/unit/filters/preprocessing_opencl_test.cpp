@@ -15,8 +15,8 @@
 #include <plapoint/filters/preprocessing.h>
 #include <plapoint/opencl/opencl_runtime.h>
 #include <plapoint/opencl/preprocessing.h>
-#include <plamatrix/internal/opencl/runtime.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/opencl_runtime.h>
+#include <plamatrix/backend/v1/device.h>
 
 namespace
 {
@@ -76,7 +76,7 @@ TEST(PreprocessingOpenClTest, EnumeratesAndReportsSelectedGpu)
 {
     if (!hasOpenCl()) GTEST_SKIP() << "No usable OpenCL GPU device";
     const auto devices = plapoint::opencl::enumerateOpenClGpuDevices();
-    const auto matrix_devices = plamatrix::internal::opencl::enumerateOpenClGpuDevices();
+    const auto matrix_devices = plamatrix::backend::v1::opencl::enumerateOpenClGpuDevices();
     ASSERT_FALSE(devices.empty());
     ASSERT_EQ(devices.size(), matrix_devices.size());
     for (std::size_t index = 0; index < devices.size(); ++index)
@@ -98,8 +98,8 @@ TEST(PreprocessingOpenClTest, EnumeratesAndReportsSelectedGpu)
     });
     ASSERT_NE(found, devices.end());
     EXPECT_EQ(found->name, plapoint::opencl::selectedOpenClDeviceName());
-    EXPECT_EQ(selected, plamatrix::internal::opencl::selectedOpenClDeviceIndex());
-    EXPECT_EQ(found->name, plamatrix::internal::opencl::selectedOpenClDeviceName());
+    EXPECT_EQ(selected, plamatrix::backend::v1::opencl::selectedOpenClDeviceIndex());
+    EXPECT_EQ(found->name, plamatrix::backend::v1::opencl::selectedOpenClDeviceName());
     EXPECT_TRUE(found->available);
     EXPECT_TRUE(found->compilerAvailable);
 }
@@ -393,7 +393,7 @@ TEST(OpenClDisabledTest, PublicApisHaveRuntimeStubs)
 
     plamatrix::MatrixXf points(1, 3);
     points.setConstant(0.0f);
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(std::move(points));
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(std::move(points));
     EXPECT_THROW(plapoint::opencl::voxelDownsample(cloud, 1.0f, 1.0f, 1.0f), std::runtime_error);
 }
 

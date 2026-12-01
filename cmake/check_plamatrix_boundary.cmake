@@ -8,6 +8,10 @@ set(_legacy_header_pattern
     "^[ \t]*#[ \t]*include[ \t]*[<\"]plamatrix/dense/dense_matrix\\.h[>\"]")
 set(_old_internal_header_pattern
     "^[ \t]*#[ \t]*include[ \t]*[<\"]plamatrix/(ops/|device/|opencl/|cuda/|vulkan/|core/(error_check|execution_context|types)[.]h|dense/matrix_view[.]h|sparse/(iterative_solver|sparse_ops)[.]h)")
+set(_private_header_pattern
+    "^[ \t]*#[ \t]*include[ \t]*[<\"]plamatrix/internal/")
+set(_private_namespace_pattern
+    "plamatrix[ \t]*::[ \t]*internal([^A-Za-z0-9_]|$)")
 set(_old_internal_symbols
     Backend Device ExecutionContext ResidentMatrix ResidentVector ResidentCsrMatrix
     MatrixView ConstMatrixView makeColumnMajorView
@@ -66,6 +70,12 @@ if(NOT "plamatrix::ResidentMatrix<float>" MATCHES "${_old_internal_symbol_patter
         OR "#include <plamatrix/internal/ops/indexing.h>" MATCHES "${_old_internal_header_pattern}")
     message(FATAL_ERROR "PlaMatrix internal boundary pattern is invalid")
 endif()
+if(NOT "#include <plamatrix/internal/ops/indexing.h>" MATCHES "${_private_header_pattern}"
+        OR "#include <plamatrix/backend/v1/indexing.h>" MATCHES "${_private_header_pattern}"
+        OR NOT "plamatrix::internal::ResidentMatrix<float>" MATCHES "${_private_namespace_pattern}"
+        OR "plamatrix::backend::v1::ResidentMatrix<float>" MATCHES "${_private_namespace_pattern}")
+    message(FATAL_ERROR "PlaMatrix private API boundary pattern is invalid")
+endif()
 
 set(_sources)
 foreach(_directory include src test tools benchmarks)
@@ -84,6 +94,8 @@ if(NOT _sources)
 endif()
 
 foreach(_source IN LISTS _sources)
+    file(STRINGS "${_source}" _private_headers REGEX "${_private_header_pattern}")
+    file(STRINGS "${_source}" _private_namespaces REGEX "${_private_namespace_pattern}")
     file(STRINGS "${_source}" _old_types REGEX "${_legacy_type_pattern}")
     file(STRINGS "${_source}" _old_headers REGEX "${_legacy_header_pattern}")
     file(STRINGS "${_source}" _old_internal_headers REGEX "${_old_internal_header_pattern}")
@@ -91,10 +103,11 @@ foreach(_source IN LISTS _sources)
     file(STRINGS "${_source}" _namespace_imports REGEX "${_using_namespace_pattern}")
     file(STRINGS "${_source}" _single_argument_matrices REGEX "${_single_argument_matrix_pattern}")
     if(_old_types OR _old_headers OR _old_internal_headers OR _old_internal_symbols OR _namespace_imports
-            OR _single_argument_matrices)
+            OR _single_argument_matrices OR _private_headers OR _private_namespaces)
         file(RELATIVE_PATH _relative "${PLAPOINT_SOURCE_ROOT}" "${_source}")
         message(FATAL_ERROR "Disallowed PlaMatrix API in ${_relative}: "
             "${_old_types} ${_old_headers} ${_old_internal_headers} "
+            "${_private_headers} ${_private_namespaces} "
             "${_old_internal_symbols} ${_namespace_imports} ${_single_argument_matrices}")
     endif()
 endforeach()

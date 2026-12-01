@@ -8,10 +8,9 @@
 #include <plapoint/gpu/voxel_grid.h>
 
 #include "voxel_grouping_gpu_kernels.cuh"
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 namespace plapoint
 {
@@ -28,7 +27,7 @@ namespace plapoint
                                                    Scalar leaf_y,
                                                    Scalar leaf_z,
                                                    Scalar* d_out_points,
-                                                   plamatrix::internal::ExecutionContext& context,
+                                                   plamatrix::backend::v1::ExecutionContext& context,
                                                    cudaStream_t stream)
             {
                 if (N <= 0)
@@ -72,7 +71,7 @@ namespace plapoint
             int device = 0;
             PLAPOINT_CHECK_CUDA(cudaGetDevice(&device));
             auto context =
-                plamatrix::internal::ExecutionContext::create({plamatrix::internal::Backend::Cuda, static_cast<std::size_t>(device)});
+                plamatrix::backend::v1::ExecutionContext::create({plamatrix::backend::v1::Backend::Cuda, static_cast<std::size_t>(device)});
             return voxelGridDownsampleColumnMajorImpl<float>(
                 d_points, N, leaf_x, leaf_y, leaf_z, d_out_points, context, stream);
         }
@@ -88,21 +87,21 @@ namespace plapoint
             int device = 0;
             PLAPOINT_CHECK_CUDA(cudaGetDevice(&device));
             auto context =
-                plamatrix::internal::ExecutionContext::create({plamatrix::internal::Backend::Cuda, static_cast<std::size_t>(device)});
+                plamatrix::backend::v1::ExecutionContext::create({plamatrix::backend::v1::Backend::Cuda, static_cast<std::size_t>(device)});
             return voxelGridDownsampleColumnMajorImpl<double>(
                 d_points, N, leaf_x, leaf_y, leaf_z, d_out_points, context, stream);
         }
 
         template <typename Scalar>
-        int voxelGridDownsampleColumnMajorMatrixImpl(const plamatrix::internal::ResidentMatrix<Scalar>& points,
+        int voxelGridDownsampleColumnMajorMatrixImpl(const plamatrix::backend::v1::ResidentMatrix<Scalar>& points,
                                                      Scalar leaf_x,
                                                      Scalar leaf_y,
                                                      Scalar leaf_z,
-                                                     plamatrix::internal::ResidentMatrix<Scalar>& out_points,
+                                                     plamatrix::backend::v1::ResidentMatrix<Scalar>& out_points,
                                                      cudaStream_t stream)
         {
             out_points.validateContext(points.context());
-            static_cast<void>(points.template view<plamatrix::internal::Device::GPU>());
+            static_cast<void>(points.template view<plamatrix::backend::v1::Device::GPU>());
             PLAPOINT_CHECK_CUDA(cudaSetDevice(static_cast<int>(points.context().device().index)));
             if (points.cols() != 3 || out_points.cols() != 3)
             {
@@ -126,21 +125,21 @@ namespace plapoint
                                                               stream);
         }
 
-        int voxelGridDownsampleColumnMajor(const plamatrix::internal::ResidentMatrix<float>& points,
+        int voxelGridDownsampleColumnMajor(const plamatrix::backend::v1::ResidentMatrix<float>& points,
                                            float leaf_x,
                                            float leaf_y,
                                            float leaf_z,
-                                           plamatrix::internal::ResidentMatrix<float>& out_points,
+                                           plamatrix::backend::v1::ResidentMatrix<float>& out_points,
                                            cudaStream_t stream)
         {
             return voxelGridDownsampleColumnMajorMatrixImpl<float>(points, leaf_x, leaf_y, leaf_z, out_points, stream);
         }
 
-        int voxelGridDownsampleColumnMajor(const plamatrix::internal::ResidentMatrix<double>& points,
+        int voxelGridDownsampleColumnMajor(const plamatrix::backend::v1::ResidentMatrix<double>& points,
                                            double leaf_x,
                                            double leaf_y,
                                            double leaf_z,
-                                           plamatrix::internal::ResidentMatrix<double>& out_points,
+                                           plamatrix::backend::v1::ResidentMatrix<double>& out_points,
                                            cudaStream_t stream)
         {
             return voxelGridDownsampleColumnMajorMatrixImpl<double>(points, leaf_x, leaf_y, leaf_z, out_points, stream);

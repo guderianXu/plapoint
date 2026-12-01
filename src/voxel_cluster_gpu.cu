@@ -11,11 +11,11 @@
 
 #include <plapoint/gpu/cuda_check.h>
 #include <plapoint/gpu/voxel_cluster.h>
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/ops/statistics.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/ops/reduction.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/statistics.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/reduction.h>
 
 #include "voxel_grouping_gpu_kernels.cuh"
 
@@ -25,16 +25,16 @@ namespace plapoint
     {
 
         template <typename Scalar>
-        std::array<Scalar, 3> finitePointMinimum(const plamatrix::internal::ResidentMatrix<Scalar>& points, cudaStream_t stream)
+        std::array<Scalar, 3> finitePointMinimum(const plamatrix::backend::v1::ResidentMatrix<Scalar>& points, cudaStream_t stream)
         {
-            auto minimum = plamatrix::internal::ResidentMatrix<Scalar>(1, 3, points.context());
-            auto maximum = plamatrix::internal::ResidentMatrix<Scalar>(1, 3, points.context());
-            auto valid_count = plamatrix::internal::ResidentMatrix<plamatrix::Index>(1, 1, points.context());
-            plamatrix::internal::ReductionWorkspace workspace;
-            plamatrix::internal::finiteColumnBoundsAsync(points.template view<plamatrix::internal::Device::GPU>(),
-                                               minimum.template view<plamatrix::internal::Device::GPU>(),
-                                               maximum.template view<plamatrix::internal::Device::GPU>(),
-                                               valid_count.template view<plamatrix::internal::Device::GPU>(),
+            auto minimum = plamatrix::backend::v1::ResidentMatrix<Scalar>(1, 3, points.context());
+            auto maximum = plamatrix::backend::v1::ResidentMatrix<Scalar>(1, 3, points.context());
+            auto valid_count = plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>(1, 1, points.context());
+            plamatrix::backend::v1::ReductionWorkspace workspace;
+            plamatrix::backend::v1::finiteColumnBoundsAsync(points.template view<plamatrix::backend::v1::Device::GPU>(),
+                                               minimum.template view<plamatrix::backend::v1::Device::GPU>(),
+                                               maximum.template view<plamatrix::backend::v1::Device::GPU>(),
+                                               valid_count.template view<plamatrix::backend::v1::Device::GPU>(),
                                                workspace,
                                                stream);
 
@@ -63,7 +63,7 @@ namespace plapoint
                                             Scalar min_z,
                                             Scalar* d_out_points,
                                             int* d_point_remap,
-                                            plamatrix::internal::ExecutionContext& context,
+                                            plamatrix::backend::v1::ExecutionContext& context,
                                             cudaStream_t stream)
         {
             if (point_count <= 0)
@@ -106,7 +106,7 @@ namespace plapoint
             return matrix;
         }
 
-        std::vector<int> copyPointRemapToCpu(const plamatrix::internal::ResidentMatrix<int>& point_remap_gpu,
+        std::vector<int> copyPointRemapToCpu(const plamatrix::backend::v1::ResidentMatrix<int>& point_remap_gpu,
                                              std::size_t point_count)
         {
             if (point_remap_gpu.cols() != 1 || point_remap_gpu.rows() < static_cast<plamatrix::Index>(point_count))
@@ -145,10 +145,10 @@ namespace plapoint
         }
 
         template <typename Scalar>
-        void setAveragedColors(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh,
+        void setAveragedColors(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh,
                                const std::vector<int>& point_remap,
                                const std::vector<int>& cluster_counts,
-                               plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& output)
+                               plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& output)
         {
             if (!mesh.hasColors())
             {
@@ -178,14 +178,14 @@ namespace plapoint
                 }
             }
 
-            output.setColors(plamatrix::internal::ResidentMatrix<std::uint8_t>::copyFrom(colors, output.executionContext()));
+            output.setColors(plamatrix::backend::v1::ResidentMatrix<std::uint8_t>::copyFrom(colors, output.executionContext()));
         }
 
         template <typename Scalar>
-        void setAveragedIntensities(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh,
+        void setAveragedIntensities(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh,
                                     const std::vector<int>& point_remap,
                                     const std::vector<int>& cluster_counts,
-                                    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& output)
+                                    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& output)
         {
             if (!mesh.hasIntensities())
             {
@@ -210,13 +210,13 @@ namespace plapoint
             }
 
             output.setIntensities(
-                plamatrix::internal::ResidentMatrix<std::uint16_t>::copyFrom(intensities, output.executionContext()));
+                plamatrix::backend::v1::ResidentMatrix<std::uint16_t>::copyFrom(intensities, output.executionContext()));
         }
 
         template <typename Scalar>
-        void setRemappedFaces(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh,
+        void setRemappedFaces(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh,
                               const std::vector<int>& point_remap,
-                              plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& output)
+                              plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& output)
         {
             std::vector<std::array<int, 3>> simplified_faces;
             if (mesh.hasFaces())
@@ -247,30 +247,30 @@ namespace plapoint
             }
 
             output.setFaces(
-                plamatrix::internal::ResidentMatrix<int>::copyFrom(facesToMatrix(simplified_faces), output.executionContext()));
+                plamatrix::backend::v1::ResidentMatrix<int>::copyFrom(facesToMatrix(simplified_faces), output.executionContext()));
         }
 
         template <typename Scalar>
-        plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>
-        makeEmptyOutput(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh)
+        plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>
+        makeEmptyOutput(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh)
         {
-            plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> output(
-                plamatrix::internal::ResidentMatrix<Scalar>(0, 3, mesh.executionContext()), mesh.executionContext());
+            plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU> output(
+                plamatrix::backend::v1::ResidentMatrix<Scalar>(0, 3, mesh.executionContext()), mesh.executionContext());
             if (mesh.hasColors())
             {
-                output.setColors(plamatrix::internal::ResidentMatrix<std::uint8_t>(0, 3, mesh.executionContext()));
+                output.setColors(plamatrix::backend::v1::ResidentMatrix<std::uint8_t>(0, 3, mesh.executionContext()));
             }
             if (mesh.hasIntensities())
             {
-                output.setIntensities(plamatrix::internal::ResidentMatrix<std::uint16_t>(0, 1, mesh.executionContext()));
+                output.setIntensities(plamatrix::backend::v1::ResidentMatrix<std::uint16_t>(0, 1, mesh.executionContext()));
             }
-            output.setFaces(plamatrix::internal::ResidentMatrix<int>(0, 3, mesh.executionContext()));
+            output.setFaces(plamatrix::backend::v1::ResidentMatrix<int>(0, 3, mesh.executionContext()));
             return output;
         }
 
         template <typename Scalar>
-        plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>
-        voxelClusterSimplifyGpuImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& mesh,
+        plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>
+        voxelClusterSimplifyGpuImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& mesh,
                                     Scalar cluster_size)
         {
             mesh.validate();
@@ -290,9 +290,9 @@ namespace plapoint
             }
 
             const auto minimum = finitePointMinimum(mesh.points(), 0);
-            plamatrix::internal::ResidentMatrix<Scalar> centroid_storage(
+            plamatrix::backend::v1::ResidentMatrix<Scalar> centroid_storage(
                 static_cast<plamatrix::Index>(n), 3, mesh.executionContext());
-            plamatrix::internal::ResidentMatrix<int> point_remap_gpu(
+            plamatrix::backend::v1::ResidentMatrix<int> point_remap_gpu(
                 static_cast<plamatrix::Index>(n), 1, mesh.executionContext());
             const int cluster_count = voxelClusterSimplifyColumnMajor(mesh.points().data(),
                                                                       static_cast<int>(n),
@@ -305,7 +305,7 @@ namespace plapoint
                                                                       *mesh.executionContext(),
                                                                       0);
 
-            plamatrix::internal::ResidentMatrix<Scalar> points(
+            plamatrix::backend::v1::ResidentMatrix<Scalar> points(
                 static_cast<plamatrix::Index>(cluster_count), 3, mesh.executionContext());
             PLAPOINT_CHECK_CUDA(cudaMemcpy(points.data(),
                                            centroid_storage.data(),
@@ -313,7 +313,7 @@ namespace plapoint
                                            cudaMemcpyDeviceToDevice));
             PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(nullptr));
 
-            plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> output(std::move(points), mesh.executionContext());
+            plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU> output(std::move(points), mesh.executionContext());
             const auto point_remap = copyPointRemapToCpu(point_remap_gpu, n);
             const auto cluster_counts = computeClusterCounts(point_remap, cluster_count);
             setAveragedColors(mesh, point_remap, cluster_counts, output);
@@ -327,14 +327,14 @@ namespace plapoint
     namespace mesh
     {
 
-        plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>
-        voxelClusterSimplify(const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>& mesh, float cluster_size)
+        plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>
+        voxelClusterSimplify(const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>& mesh, float cluster_size)
         {
             return voxelClusterSimplifyGpuImpl(mesh, cluster_size);
         }
 
-        plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>
-        voxelClusterSimplify(const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>& mesh, double cluster_size)
+        plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>
+        voxelClusterSimplify(const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>& mesh, double cluster_size)
         {
             return voxelClusterSimplifyGpuImpl(mesh, cluster_size);
         }

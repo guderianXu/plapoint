@@ -13,16 +13,10 @@
 #include <vector>
 
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/opencl/iterative_solver.h>
-#include <plamatrix/internal/ops/point_cloud.h>
 #include <plamatrix/sparse/conjugate_gradient.h>
-#include <plamatrix/internal/sparse/iterative_solver.h>
-#include <plamatrix/internal/sparse/sparse_ops.h>
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/device/device_csr_matrix.h>
-#include <plamatrix/internal/device/device_vector.h>
+#include <plamatrix/backend/v1/sparse_solver.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <plapoint/core/processing_policy.h>
 #include <plapoint/core/point_cloud.h>
@@ -45,7 +39,7 @@ struct PoissonProcessingReport
     std::string fallbackReason;
     /// Number of populated leaves assembled into the sparse Poisson system.
     std::size_t leafCount = 0;
-    plamatrix::internal::IterativeSolverReport solver;
+    plamatrix::backend::v1::IterativeSolverReport solver;
     /// Total number of leaves in the complete, balanced octree, including empty leaves.
     std::size_t octreeLeafCount = 0;
     double fieldMinimum = 0.0;
@@ -808,7 +802,7 @@ private:
             std::move(matrix), std::move(rhs), leaf_indices};
         Vector solution(n_leaves);
         solution.setZero();
-        plamatrix::internal::SolveOptions solver_options;
+        plamatrix::backend::v1::SolveOptions solver_options;
         solver_options.maxIterations = _solver_iters;
         solver_options.relativeTolerance = _solver_tolerance;
         solver_options.absoluteTolerance = 0.0;
@@ -838,11 +832,11 @@ private:
         {
             try
             {
-                auto context = plamatrix::internal::ExecutionContext::create({plamatrix::internal::Backend::Cuda, 0});
-                auto matrix_gpu = plamatrix::internal::ResidentCsrMatrix<Scalar>::copyFrom(system.matrix, context);
-                auto rhs_gpu = plamatrix::internal::ResidentVector<Scalar>::copyFrom(system.rhs, context);
-                auto solution_gpu = plamatrix::internal::ResidentVector<Scalar>::copyFrom(solution, context);
-                const auto gpu_report = plamatrix::internal::pcg(
+                auto context = plamatrix::backend::v1::ExecutionContext::create({plamatrix::backend::v1::Backend::Cuda, 0});
+                auto matrix_gpu = plamatrix::backend::v1::ResidentCsrMatrix<Scalar>::copyFrom(system.matrix, context);
+                auto rhs_gpu = plamatrix::backend::v1::ResidentVector<Scalar>::copyFrom(system.rhs, context);
+                auto solution_gpu = plamatrix::backend::v1::ResidentVector<Scalar>::copyFrom(solution, context);
+                const auto gpu_report = plamatrix::backend::v1::pcg(
                     matrix_gpu, rhs_gpu, solution_gpu, solver_options, context);
                 _lastReport.solver = gpu_report;
                 solution = solution_gpu.toHostVector();
@@ -897,11 +891,11 @@ private:
         {
             try
             {
-                auto context = plamatrix::internal::ExecutionContext::create({plamatrix::internal::Backend::OpenCl, 0});
-                auto matrix_opencl = plamatrix::internal::ResidentCsrMatrix<Scalar>::copyFrom(system.matrix, context);
-                auto rhs_opencl = plamatrix::internal::ResidentVector<Scalar>::copyFrom(system.rhs, context);
-                auto solution_opencl = plamatrix::internal::ResidentVector<Scalar>::copyFrom(solution, context);
-                const auto opencl_report = plamatrix::internal::pcg(
+                auto context = plamatrix::backend::v1::ExecutionContext::create({plamatrix::backend::v1::Backend::OpenCl, 0});
+                auto matrix_opencl = plamatrix::backend::v1::ResidentCsrMatrix<Scalar>::copyFrom(system.matrix, context);
+                auto rhs_opencl = plamatrix::backend::v1::ResidentVector<Scalar>::copyFrom(system.rhs, context);
+                auto solution_opencl = plamatrix::backend::v1::ResidentVector<Scalar>::copyFrom(solution, context);
+                const auto opencl_report = plamatrix::backend::v1::pcg(
                     matrix_opencl, rhs_opencl, solution_opencl, solver_options, context);
                 solution = solution_opencl.toHostVector();
                 _lastReport.solver = opencl_report;

@@ -2,7 +2,7 @@
 #include <plapoint/filters/uniform_downsample.h>
 #include <plapoint/core/point_cloud.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -21,7 +21,7 @@ static bool hasCudaDeviceForUniformDownsample()
 TEST(UniformDownsampleTest, KeepsEveryNthPoint)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(10, 3);
@@ -33,7 +33,7 @@ TEST(UniformDownsampleTest, KeepsEveryNthPoint)
     }
     auto cloud = std::make_shared<Cloud>(std::move(pts));
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::CPU> ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::CPU> ud;
     ud.setInputCloud(cloud);
     ud.setStep(3);
 
@@ -46,11 +46,11 @@ TEST(UniformDownsampleTest, KeepsEveryNthPoint)
 TEST(UniformDownsampleTest, EmptyInputReturnsEmptyOutput)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto cloud = std::make_shared<Cloud>(0);
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::CPU> ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::CPU> ud;
     ud.setInputCloud(cloud);
     ud.setStep(3);
 
@@ -66,7 +66,7 @@ TEST(UniformDownsampleTest, EmptyInputReturnsEmptyOutput)
 TEST(UniformDownsampleTest, StepLessThanOneClampsToOne)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(3, 3);
@@ -78,7 +78,7 @@ TEST(UniformDownsampleTest, StepLessThanOneClampsToOne)
     }
     auto cloud = std::make_shared<Cloud>(std::move(pts));
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::CPU> ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::CPU> ud;
     ud.setInputCloud(cloud);
     ud.setStep(0);
 
@@ -97,7 +97,7 @@ TEST(UniformDownsampleTest, StepLessThanOneClampsToOne)
 TEST(UniformDownsampleTest, CopiesNormalsForCpuOutput)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(4, 3);
@@ -114,7 +114,7 @@ TEST(UniformDownsampleTest, CopiesNormalsForCpuOutput)
     auto cloud = std::make_shared<Cloud>(std::move(pts));
     cloud->setNormals(std::move(normals));
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::CPU> ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::CPU> ud;
     ud.setInputCloud(cloud);
     ud.setStep(2);
 
@@ -132,7 +132,7 @@ TEST(UniformDownsampleTest, CopiesNormalsForCpuOutput)
 TEST(UniformDownsampleTest, CopiesColorsAndIntensitiesForKeptPoints)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(5, 3);
@@ -152,7 +152,7 @@ TEST(UniformDownsampleTest, CopiesColorsAndIntensitiesForKeptPoints)
     cloud->setColors(std::move(colors));
     cloud->setIntensities(std::move(intensities));
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::CPU> ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::CPU> ud;
     ud.setInputCloud(cloud);
     ud.setStep(2);
 
@@ -173,7 +173,7 @@ TEST(UniformDownsampleTest, CopiesColorsAndIntensitiesForKeptPoints)
 TEST(UniformDownsampleTest, CopiesScalarFieldsForKeptPoints)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(5, 3);
@@ -189,7 +189,7 @@ TEST(UniformDownsampleTest, CopiesScalarFieldsForKeptPoints)
     auto cloud = std::make_shared<Cloud>(std::move(pts));
     cloud->setScalarFields({"error", "confidence"}, std::move(scalar_fields));
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::CPU> ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::CPU> ud;
     ud.setInputCloud(cloud);
     ud.setStep(2);
 
@@ -208,7 +208,7 @@ TEST(UniformDownsampleTest, CopiesScalarFieldsForKeptPoints)
 TEST(UniformDownsampleTest, PreservesKeptNonFiniteCoordinates)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(3, 3);
@@ -223,7 +223,7 @@ TEST(UniformDownsampleTest, PreservesKeptNonFiniteCoordinates)
     pts.operator()(2, 2) = 2;
     auto cloud = std::make_shared<Cloud>(std::move(pts));
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::CPU> ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::CPU> ud;
     ud.setInputCloud(cloud);
     ud.setStep(2);
 
@@ -244,8 +244,8 @@ TEST(UniformDownsampleTest, GpuInputKeepsEveryNthPointAndNormals)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> pts(5, 3);
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> normals(5, 3);
@@ -262,7 +262,7 @@ TEST(UniformDownsampleTest, GpuInputKeepsEveryNthPointAndNormals)
     cpu_cloud.setNormals(std::move(normals));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::GPU> ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::GPU> ud;
     ud.setInputCloud(gpu_cloud);
     ud.setStep(2);
 
@@ -286,8 +286,8 @@ TEST(UniformDownsampleTest, GpuMatchesCpuForStepGreaterThanPointCount)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> pts(2, 3);
     pts.operator()(0, 0) = 3.0f;
@@ -299,13 +299,13 @@ TEST(UniformDownsampleTest, GpuMatchesCpuForStepGreaterThanPointCount)
     auto cpu_cloud = std::make_shared<CpuCloud>(std::move(pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::CPU> cpu_ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::CPU> cpu_ud;
     cpu_ud.setInputCloud(cpu_cloud);
     cpu_ud.setStep(5);
     CpuCloud cpu_output;
     cpu_ud.filter(cpu_output);
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::GPU> gpu_ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::GPU> gpu_ud;
     gpu_ud.setInputCloud(gpu_cloud);
     gpu_ud.setStep(5);
     GpuCloud gpu_output;

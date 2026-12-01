@@ -8,9 +8,8 @@
 #include <plapoint/gpu/knn.h>
 #include <plapoint/search/gpu_kdtree_policy.h>
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/ops/point_cloud.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #ifdef PLAPOINT_WITH_CUDA
 #include <cuda_runtime.h>
@@ -79,7 +78,7 @@ struct KdTreeNode
     Scalar split_val;
 };
 
-template <typename Scalar, plamatrix::internal::Device Dev = plamatrix::internal::Device::CPU>
+template <typename Scalar, plamatrix::backend::v1::Device Dev = plamatrix::backend::v1::Device::CPU>
 class DeviceKdTree
 {
 public:
@@ -137,7 +136,7 @@ public:
         _built = false;
         _cloud->validate();
         _nodes.clear();
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             _host_points = std::make_shared<plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>>(
                 copyCpuMatrix(_cloud->points()));
@@ -150,7 +149,7 @@ public:
             if (!_indices)
             {
                 _gpu_tree_cloud = std::make_shared<
-                    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>>(
+                    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>>(
                         _cloud->points().clone(), _cloud->executionContext());
             }
             else
@@ -320,7 +319,7 @@ public:
             return results;
         }
 
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             const int N = checkedInt(_host_point_count, "DeviceKdTree: point count");
             std::vector<std::pair<double, int>> heap;
@@ -394,7 +393,7 @@ public:
                 return results;
             }
 
-            auto gpu_queries = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(
+            auto gpu_queries = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(
                 queries, _gpu_tree_cloud->executionContext());
             const bool enough_work = static_cast<std::size_t>(N)
                 >= (detail::kIndexedKnnWorkThreshold + static_cast<std::size_t>(M) - 1)
@@ -467,9 +466,9 @@ public:
             }
             else
             {
-                plamatrix::internal::ResidentMatrix<int> gpu_indices(
+                plamatrix::backend::v1::ResidentMatrix<int> gpu_indices(
                     queries.rows(), K_use, _gpu_tree_cloud->executionContext());
-                plamatrix::internal::ResidentMatrix<Scalar> gpu_dists(
+                plamatrix::backend::v1::ResidentMatrix<Scalar> gpu_dists(
                     queries.rows(), K_use, _gpu_tree_cloud->executionContext());
                 gpu::batchKnnDevice(
                     gpu_queries, _gpu_tree_cloud->points(), K_use, gpu_indices, gpu_dists);
@@ -544,7 +543,7 @@ private:
         {
             return true;
         }
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             return cpuSnapshotMatchesCloud();
         }
@@ -568,7 +567,7 @@ private:
 
     bool cpuSnapshotMatchesCloud() const noexcept
     {
-        if constexpr (Dev != plamatrix::internal::Device::CPU)
+        if constexpr (Dev != plamatrix::backend::v1::Device::CPU)
         {
             return false;
         }
@@ -937,7 +936,7 @@ private:
     mutable std::size_t _host_point_count = 0;
     mutable std::vector<KdTreeNode<Scalar>> _nodes;
 #ifdef PLAPOINT_WITH_CUDA
-    mutable std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>> _gpu_tree_cloud;
+    mutable std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>> _gpu_tree_cloud;
     mutable gpu::GpuSpatialIndex<Scalar> _gpu_spatial_index;
     mutable gpu::GpuSpatialQueryWorkspace<Scalar> _gpu_query_workspace;
     mutable detail::HostGridCellSet _gpu_host_occupied_cells;
@@ -1195,7 +1194,7 @@ public:
             {
                 effective_indices = std::make_shared<const Indices>(_active_indices);
             }
-            _tree = std::make_shared<search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+            _tree = std::make_shared<search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
             _tree->setInputCloud(_matrix_cloud, effective_indices);
             _tree->build();
         }
@@ -1318,8 +1317,8 @@ private:
     }
 
     Indices _active_indices;
-    std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>> _matrix_cloud;
-    std::shared_ptr<search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>> _tree;
+    std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>> _matrix_cloud;
+    std::shared_ptr<search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>> _tree;
 };
 
 namespace search

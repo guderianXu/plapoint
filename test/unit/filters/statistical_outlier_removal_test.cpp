@@ -3,7 +3,7 @@
 #include <plapoint/search/kdtree.h>
 #include <plapoint/core/point_cloud.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #include <cstdint>
 #include <limits>
 #include <vector>
@@ -20,7 +20,7 @@ static bool hasCudaDeviceForSOR()
 TEST(SORTest, RemovesSingleOutlier)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     // 10 points clustered at origin + 1 far outlier
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(11, 3);
@@ -33,11 +33,11 @@ TEST(SORTest, RemovesSingleOutlier)
     mat.operator()(10, 0) = 100; mat.operator()(10, 1) = 0; mat.operator()(10, 2) = 0;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
     sor.setSearchMethod(tree);
     sor.setMeanK(4);
@@ -51,7 +51,7 @@ TEST(SORTest, RemovesSingleOutlier)
 TEST(SORTest, ReportsRemovedIndicesWithFilteredOutput)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
     for (int i = 0; i < 4; ++i)
@@ -65,11 +65,11 @@ TEST(SORTest, ReportsRemovedIndicesWithFilteredOutput)
     mat.operator()(4, 2) = 0;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
     sor.setSearchMethod(tree);
     sor.setMeanK(2);
@@ -87,7 +87,7 @@ TEST(SORTest, ReportsRemovedIndicesWithFilteredOutput)
 TEST(SORTest, RemovedIndexOnlyOverloadIncludesNonFiniteInputPoints)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
     for (int i = 0; i < 4; ++i)
@@ -101,11 +101,11 @@ TEST(SORTest, RemovedIndexOnlyOverloadIncludesNonFiniteInputPoints)
     mat.operator()(4, 2) = 0;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
     sor.setSearchMethod(tree);
     sor.setMeanK(2);
@@ -121,12 +121,12 @@ TEST(SORTest, RemovedIndexOnlyOverloadIncludesNonFiniteInputPoints)
 TEST(SORTest, ThrowsIfNoSearchMethod)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
     mat.setConstant(0);
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
 
     Cloud output;
@@ -136,14 +136,14 @@ TEST(SORTest, ThrowsIfNoSearchMethod)
 TEST(SORTest, EmptyInputReturnsEmptyOutput)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto cloud = std::make_shared<Cloud>(0);
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
     sor.setSearchMethod(tree);
 
@@ -155,7 +155,7 @@ TEST(SORTest, EmptyInputReturnsEmptyOutput)
 TEST(SORTest, SinglePointWithKGreaterThanPointCountIsKept)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(1, 3);
     mat.operator()(0, 0) = 1.0f;
@@ -163,11 +163,11 @@ TEST(SORTest, SinglePointWithKGreaterThanPointCountIsKept)
     mat.operator()(0, 2) = 3.0f;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
     sor.setSearchMethod(tree);
     sor.setMeanK(8);
@@ -185,7 +185,7 @@ TEST(SORTest, SinglePointWithKGreaterThanPointCountIsKept)
 TEST(SORTest, RepeatedPointsWithZeroMeanDistanceAreKept)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(3, 3);
     for (int i = 0; i < 3; ++i)
@@ -196,11 +196,11 @@ TEST(SORTest, RepeatedPointsWithZeroMeanDistanceAreKept)
     }
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
     sor.setSearchMethod(tree);
     sor.setMeanK(10);
@@ -215,7 +215,7 @@ TEST(SORTest, RepeatedPointsWithZeroMeanDistanceAreKept)
 TEST(SORTest, CopiesNormalsForInliers)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
     auto normals = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
@@ -237,11 +237,11 @@ TEST(SORTest, CopiesNormalsForInliers)
     auto cloud = std::make_shared<Cloud>(std::move(mat));
     cloud->setNormals(std::move(normals));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
     sor.setSearchMethod(tree);
     sor.setMeanK(2);
@@ -260,7 +260,7 @@ TEST(SORTest, CopiesNormalsForInliers)
 TEST(SORTest, CopiesColorsAndIntensitiesForInliers)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
     plamatrix::Matrix<std::uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(5, 3);
@@ -285,11 +285,11 @@ TEST(SORTest, CopiesColorsAndIntensitiesForInliers)
     cloud->setColors(std::move(colors));
     cloud->setIntensities(std::move(intensities));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
     sor.setSearchMethod(tree);
     sor.setMeanK(2);
@@ -311,7 +311,7 @@ TEST(SORTest, CopiesColorsAndIntensitiesForInliers)
 TEST(SORTest, RemovesNonFiniteInputPointsAndPreservesAttributes)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
     plamatrix::Matrix<std::uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(5, 3);
@@ -336,11 +336,11 @@ TEST(SORTest, RemovesNonFiniteInputPointsAndPreservesAttributes)
     cloud->setColors(std::move(colors));
     cloud->setIntensities(std::move(intensities));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
     sor.setSearchMethod(tree);
     sor.setMeanK(2);
@@ -361,7 +361,7 @@ TEST(SORTest, RemovesNonFiniteInputPointsAndPreservesAttributes)
 TEST(SORTest, KeepsFiniteExtremeDistancePointsWhenDistancesWouldSquareOverflow)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     mat.operator()(0, 0) = 0;
@@ -372,11 +372,11 @@ TEST(SORTest, KeepsFiniteExtremeDistancePointsWhenDistancesWouldSquareOverflow)
     mat.operator()(1, 2) = 0;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> sor;
     sor.setInputCloud(cloud);
     sor.setSearchMethod(tree);
     sor.setMeanK(1);
@@ -392,7 +392,7 @@ TEST(SORTest, KeepsFiniteExtremeDistancePointsWhenDistancesWouldSquareOverflow)
 
 TEST(SORTest, RejectsInvalidParameters)
 {
-    plapoint::StatisticalOutlierRemoval<float, plamatrix::internal::Device::CPU> sor;
+    plapoint::StatisticalOutlierRemoval<float, plamatrix::backend::v1::Device::CPU> sor;
 
     EXPECT_THROW(sor.setMeanK(-1), std::invalid_argument);
     EXPECT_THROW(sor.setMeanK(0), std::invalid_argument);
@@ -411,8 +411,8 @@ TEST(SORTest, GpuIndexedPathDoesNotRequireHostBackedKdTree)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(12, 3);
     for (int i = 0; i < 11; ++i)
@@ -428,7 +428,7 @@ TEST(SORTest, GpuIndexedPathDoesNotRequireHostBackedKdTree)
     CpuCloud cpu_cloud(std::move(mat));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::GPU> sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::GPU> sor;
     sor.setInputCloud(gpu_cloud);
     sor.setMeanK(4);
     sor.setStddevMulThresh(Scalar(1));
@@ -448,8 +448,8 @@ TEST(SORTest, GpuMatchesCpuAndCopiesNormals)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(6, 3);
     auto normals = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(6, 3);
@@ -473,15 +473,15 @@ TEST(SORTest, GpuMatchesCpuAndCopiesNormals)
     cpu_cloud->setNormals(std::move(normals));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     cpu_tree->setInputCloud(cpu_cloud);
     cpu_tree->build();
 
-    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     gpu_tree->setInputCloud(gpu_cloud);
     gpu_tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> cpu_sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> cpu_sor;
     cpu_sor.setInputCloud(cpu_cloud);
     cpu_sor.setSearchMethod(cpu_tree);
     cpu_sor.setMeanK(3);
@@ -489,7 +489,7 @@ TEST(SORTest, GpuMatchesCpuAndCopiesNormals)
     CpuCloud cpu_output;
     cpu_sor.filter(cpu_output);
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::GPU> gpu_sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::GPU> gpu_sor;
     gpu_sor.setInputCloud(gpu_cloud);
     gpu_sor.setSearchMethod(gpu_tree);
     gpu_sor.setMeanK(3);
@@ -520,8 +520,8 @@ TEST(SORTest, GpuIndexedPathPreservesAllAttributesAndReportsRemovedIndices)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
     constexpr int count = 7;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> points(count, 3);
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> normals(count, 3);
@@ -555,14 +555,14 @@ TEST(SORTest, GpuIndexedPathPreservesAllAttributesAndReportsRemovedIndices)
     cpu_input->setScalarFields({"score", "frame"}, std::move(fields));
     cpu_input->setTextureCoords(std::move(texture_coords));
     auto gpu_input = std::make_shared<GpuCloud>(cpu_input->toGpu());
-    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
-    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
+    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     cpu_tree->setInputCloud(cpu_input);
     gpu_tree->setInputCloud(gpu_input);
     cpu_tree->build();
     gpu_tree->build();
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> cpu_filter;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> cpu_filter;
     cpu_filter.setInputCloud(cpu_input);
     cpu_filter.setSearchMethod(cpu_tree);
     cpu_filter.setMeanK(2);
@@ -571,7 +571,7 @@ TEST(SORTest, GpuIndexedPathPreservesAllAttributesAndReportsRemovedIndices)
     std::vector<int> cpu_removed;
     cpu_filter.filter(cpu_output, cpu_removed);
 
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::GPU> gpu_filter;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::GPU> gpu_filter;
     gpu_filter.setInputCloud(gpu_input);
     gpu_filter.setSearchMethod(gpu_tree);
     gpu_filter.setMeanK(2);
@@ -613,8 +613,8 @@ TEST(SORTest, GpuMeanKBoundaryReportsIndexedAndCompatibilityBackends)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> points(33, 3);
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> normals(33, 3);
     plamatrix::Matrix<std::uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(33, 3);
@@ -640,10 +640,10 @@ TEST(SORTest, GpuMeanKBoundaryReportsIndexedAndCompatibilityBackends)
     cpu_input->setIntensities(std::move(intensities));
     cpu_input->setScalarFields({"source"}, std::move(fields));
     auto gpu_input = std::make_shared<GpuCloud>(cpu_input->toGpu());
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     tree->setInputCloud(gpu_input);
     tree->build();
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::GPU> filter;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::GPU> filter;
     filter.setInputCloud(gpu_input);
     filter.setSearchMethod(tree);
     filter.setStddevMulThresh(Scalar(1));
@@ -661,10 +661,10 @@ TEST(SORTest, GpuMeanKBoundaryReportsIndexedAndCompatibilityBackends)
     EXPECT_EQ(filter.lastGpuBackend(), plapoint::gpu::GpuOutlierRemovalBackend::CpuCompatibility);
     EXPECT_EQ(filter.lastGpuFallbackReason(), "mean_k + 1 exceeds indexed KNN limit 32");
 
-    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     cpu_tree->setInputCloud(cpu_input);
     cpu_tree->build();
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> cpu_filter;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> cpu_filter;
     cpu_filter.setInputCloud(cpu_input);
     cpu_filter.setSearchMethod(cpu_tree);
     cpu_filter.setMeanK(32);

@@ -4,7 +4,7 @@
 #include <plapoint/filters/preprocessing.h>
 
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <cstdint>
 #include <stdexcept>

@@ -8,9 +8,9 @@
 #include <stdexcept>
 
 #include <plapoint/gpu/cuda_check.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/ops/small_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/small_matrix.h>
 
 namespace plapoint
 {
@@ -138,10 +138,10 @@ __global__ void extractNormalsKernel(
 
 template <typename Scalar>
 void estimateNormalsAsync(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const GpuSpatialIndex<Scalar>& index,
     int k,
-    plamatrix::internal::ResidentMatrix<Scalar>& normals,
+    plamatrix::backend::v1::ResidentMatrix<Scalar>& normals,
     NormalEstimationGpuWorkspace<Scalar>& workspace,
     cudaStream_t stream)
 {
@@ -180,10 +180,10 @@ void estimateNormalsAsync(
         workspace._covariances->data());
     PLAPOINT_CHECK_CUDA(cudaGetLastError());
 
-    plamatrix::internal::symmetricEigh3x3BatchedAsync(
-        workspace._covariances->template view<plamatrix::internal::Device::GPU>().asConst(),
-        workspace._eigenvalues->template view<plamatrix::internal::Device::GPU>(),
-        workspace._eigenvectors->template view<plamatrix::internal::Device::GPU>(),
+    plamatrix::backend::v1::symmetricEigh3x3BatchedAsync(
+        workspace._covariances->template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+        workspace._eigenvalues->template view<plamatrix::backend::v1::Device::GPU>(),
+        workspace._eigenvectors->template view<plamatrix::backend::v1::Device::GPU>(),
         workspace._eigenWorkspace, stream);
     extractNormalsKernel<<<grid_size, block_size, 0, stream>>>(
         workspace._eigenvalues->data(), workspace._eigenvectors->data(), point_count,
@@ -192,17 +192,17 @@ void estimateNormalsAsync(
 }
 
 template void estimateNormalsAsync<float>(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>&,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>&,
     const GpuSpatialIndex<float>&,
     int,
-    plamatrix::internal::ResidentMatrix<float>&,
+    plamatrix::backend::v1::ResidentMatrix<float>&,
     NormalEstimationGpuWorkspace<float>&,
     cudaStream_t);
 template void estimateNormalsAsync<double>(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>&,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>&,
     const GpuSpatialIndex<double>&,
     int,
-    plamatrix::internal::ResidentMatrix<double>&,
+    plamatrix::backend::v1::ResidentMatrix<double>&,
     NormalEstimationGpuWorkspace<double>&,
     cudaStream_t);
 

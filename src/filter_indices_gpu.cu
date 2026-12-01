@@ -13,13 +13,12 @@
 #include <string>
 #include <vector>
 
-#include <plamatrix/internal/cuda/native.h>
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/ops/indexing.h>
-#include <plamatrix/internal/ops/reduction.h>
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
+#include <plamatrix/backend/v1/cuda.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/indexing.h>
+#include <plamatrix/backend/v1/reduction.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
 
 namespace plapoint {
 namespace gpu {
@@ -212,7 +211,7 @@ __global__ void sorThresholdKeepMaskKernel(
 }
 
 std::vector<std::uint8_t> copyMaskToHost(
-    const plamatrix::internal::ResidentMatrix<std::uint8_t>& device_mask)
+    const plamatrix::backend::v1::ResidentMatrix<std::uint8_t>& device_mask)
 {
     auto host_matrix = device_mask.toHostMatrix();
     std::vector<std::uint8_t> host_mask(static_cast<std::size_t>(host_matrix.rows()), 0);
@@ -225,10 +224,10 @@ std::vector<std::uint8_t> copyMaskToHost(
 
 template <typename Scalar>
 void validatePointMatrix(
-    const plamatrix::internal::ResidentMatrix<Scalar>& points,
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& points,
     const char* label)
 {
-    if (points.context().backend() != plamatrix::internal::Backend::Cuda)
+    if (points.context().backend() != plamatrix::backend::v1::Backend::Cuda)
     {
         throw std::invalid_argument(std::string(label) + ": points require a CUDA execution context");
     }
@@ -243,8 +242,8 @@ void validatePointMatrix(
 }
 
 template <typename Scalar>
-plamatrix::internal::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskMatrixImpl(
-    const plamatrix::internal::ResidentMatrix<Scalar>& points,
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskMatrixImpl(
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& points,
     Scalar radius,
     int min_neighbors)
 {
@@ -265,19 +264,19 @@ plamatrix::internal::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskMa
     }
     if (point_count == 0)
     {
-        return plamatrix::internal::ResidentMatrix<std::uint8_t>(0, 1, context);
+        return plamatrix::backend::v1::ResidentMatrix<std::uint8_t>(0, 1, context);
     }
 
     auto copied_points = points.clone();
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> cloud(std::move(copied_points), context);
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU> cloud(std::move(copied_points), context);
     OutlierRemovalGpuWorkspace<Scalar> workspace;
     return radiusOutlierRemovalKeepMaskDevice(
         cloud, radius, min_neighbors, workspace, nullptr);
 }
 
 template <typename Scalar>
-plamatrix::internal::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepMaskMatrixImpl(
-    const plamatrix::internal::ResidentMatrix<Scalar>& points,
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepMaskMatrixImpl(
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& points,
     int mean_k,
     Scalar stddev_mul)
 {
@@ -298,7 +297,7 @@ plamatrix::internal::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepM
     }
     if (point_count == 0)
     {
-        return plamatrix::internal::ResidentMatrix<std::uint8_t>(0, 1, context);
+        return plamatrix::backend::v1::ResidentMatrix<std::uint8_t>(0, 1, context);
     }
 
     const int k_use = std::min(mean_k + 1, point_count);
@@ -307,7 +306,7 @@ plamatrix::internal::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepM
         throw std::invalid_argument("GPU statistical outlier keep mask supports mean_k + 1 <= 32");
     }
     auto copied_points = points.clone();
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> cloud(std::move(copied_points), context);
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU> cloud(std::move(copied_points), context);
     OutlierRemovalGpuWorkspace<Scalar> workspace;
     return statisticalOutlierRemovalKeepMaskDevice(
         cloud, mean_k, stddev_mul, workspace, nullptr);
@@ -344,13 +343,13 @@ std::vector<int> removedIndicesFromKeepMask(const std::vector<std::uint8_t>& kee
 }
 
 std::vector<std::uint8_t> keepMaskToHost(
-    const plamatrix::internal::ResidentMatrix<std::uint8_t>& keep_mask)
+    const plamatrix::backend::v1::ResidentMatrix<std::uint8_t>& keep_mask)
 {
     return copyMaskToHost(keep_mask);
 }
 
 std::vector<int> removedIndicesFromKeepMaskDevice(
-    const plamatrix::internal::ResidentMatrix<std::uint8_t>& keep_mask,
+    const plamatrix::backend::v1::ResidentMatrix<std::uint8_t>& keep_mask,
     cudaStream_t stream)
 {
     if (keep_mask.cols() != 1)
@@ -370,7 +369,7 @@ std::vector<int> removedIndicesFromKeepMaskDevice(
         return {};
     }
 
-    plamatrix::internal::ResidentMatrix<std::uint8_t> remove_mask(
+    plamatrix::backend::v1::ResidentMatrix<std::uint8_t> remove_mask(
         keep_mask.rows(), 1, keep_mask.context());
     constexpr int kBlockSize = 256;
     const int grid_size = (point_count + kBlockSize - 1) / kBlockSize;
@@ -378,18 +377,18 @@ std::vector<int> removedIndicesFromKeepMaskDevice(
         keep_mask.data(), point_count, remove_mask.data());
     PLAPOINT_CHECK_CUDA(cudaGetLastError());
 
-    plamatrix::internal::ResidentMatrix<float> empty_values(keep_mask.rows(), 0, keep_mask.context());
-    plamatrix::internal::ResidentMatrix<float> compacted_values(keep_mask.rows(), 0, keep_mask.context());
-    plamatrix::internal::ResidentMatrix<plamatrix::Index> compacted_indices(
+    plamatrix::backend::v1::ResidentMatrix<float> empty_values(keep_mask.rows(), 0, keep_mask.context());
+    plamatrix::backend::v1::ResidentMatrix<float> compacted_values(keep_mask.rows(), 0, keep_mask.context());
+    plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> compacted_indices(
         keep_mask.rows(), 1, keep_mask.context());
-    plamatrix::internal::ResidentMatrix<plamatrix::Index> selected_count(1, 1, keep_mask.context());
-    plamatrix::internal::IndexingWorkspace indexing_workspace;
-    plamatrix::internal::compactRowsAsync(
-        empty_values.template view<plamatrix::internal::Device::GPU>().asConst(),
-        remove_mask.template view<plamatrix::internal::Device::GPU>().asConst(),
-        compacted_values.template view<plamatrix::internal::Device::GPU>(),
-        compacted_indices.template view<plamatrix::internal::Device::GPU>(),
-        selected_count.template view<plamatrix::internal::Device::GPU>(), indexing_workspace, stream);
+    plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> selected_count(1, 1, keep_mask.context());
+    plamatrix::backend::v1::IndexingWorkspace indexing_workspace;
+    plamatrix::backend::v1::compactRowsAsync(
+        empty_values.template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+        remove_mask.template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+        compacted_values.template view<plamatrix::backend::v1::Device::GPU>(),
+        compacted_indices.template view<plamatrix::backend::v1::Device::GPU>(),
+        selected_count.template view<plamatrix::backend::v1::Device::GPU>(), indexing_workspace, stream);
     PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(stream));
     indexing_workspace.checkStatus("removedIndicesFromKeepMaskDevice");
     indexing_workspace.closeAsyncAllocation();
@@ -405,9 +404,9 @@ std::vector<int> removedIndicesFromKeepMaskDevice(
 }
 
 template <typename Scalar>
-plamatrix::internal::ResidentMatrix<std::uint8_t>
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t>
 radiusOutlierRemovalKeepMaskDevice(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     Scalar radius,
     int min_neighbors,
     OutlierRemovalGpuWorkspace<Scalar>& workspace,
@@ -434,7 +433,7 @@ radiusOutlierRemovalKeepMaskDevice(
     }
 
     const int point_count = static_cast<int>(cloud.points().rows());
-    plamatrix::internal::ResidentMatrix<std::uint8_t> keep_mask(
+    plamatrix::backend::v1::ResidentMatrix<std::uint8_t> keep_mask(
         cloud.points().rows(), 1, cloud.executionContext());
     if (point_count != 0)
     {
@@ -452,9 +451,9 @@ radiusOutlierRemovalKeepMaskDevice(
 }
 
 template <typename Scalar>
-plamatrix::internal::ResidentMatrix<std::uint8_t>
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t>
 statisticalOutlierRemovalKeepMaskDevice(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     int mean_k,
     Scalar stddev_mul,
     OutlierRemovalGpuWorkspace<Scalar>& workspace,
@@ -487,7 +486,7 @@ statisticalOutlierRemovalKeepMaskDevice(
         ++workspace._indexBuildCount;
     }
 
-    plamatrix::internal::ResidentMatrix<std::uint8_t> keep_mask(
+    plamatrix::backend::v1::ResidentMatrix<std::uint8_t> keep_mask(
         cloud.points().rows(), 1, cloud.executionContext());
     if (point_count == 0)
     {
@@ -510,12 +509,12 @@ statisticalOutlierRemovalKeepMaskDevice(
         workspace._invalidDistances->data());
     PLAPOINT_CHECK_CUDA(cudaGetLastError());
 
-    plamatrix::internal::ReductionWorkspace reduction_workspace;
-    plamatrix::internal::ResidentMatrix<double> maximum_mean_distance(1, 1, cloud.executionContext());
-    plamatrix::internal::maxAsync(
-        workspace._meanDistances->template view<plamatrix::internal::Device::GPU>().asConst(),
-        plamatrix::internal::ReductionAxis::All,
-        maximum_mean_distance.template view<plamatrix::internal::Device::GPU>(),
+    plamatrix::backend::v1::ReductionWorkspace reduction_workspace;
+    plamatrix::backend::v1::ResidentMatrix<double> maximum_mean_distance(1, 1, cloud.executionContext());
+    plamatrix::backend::v1::maxAsync(
+        workspace._meanDistances->template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+        plamatrix::backend::v1::ReductionAxis::All,
+        maximum_mean_distance.template view<plamatrix::backend::v1::Device::GPU>(),
         reduction_workspace, stream);
     normalizeSorMeanDistancesKernel<<<grid_size, kBlockSize, 0, stream>>>(
         workspace._meanDistances->data(),
@@ -523,22 +522,22 @@ statisticalOutlierRemovalKeepMaskDevice(
         maximum_mean_distance.data(),
         point_count);
     PLAPOINT_CHECK_CUDA(cudaGetLastError());
-    plamatrix::internal::ResidentMatrix<double> distance_sum(1, 1, cloud.executionContext());
-    plamatrix::internal::ResidentMatrix<double> finite_count(1, 1, cloud.executionContext());
-    plamatrix::internal::ResidentMatrix<double> invalid_distance_count(1, 1, cloud.executionContext());
-    plamatrix::internal::ResidentMatrix<double> squared_deviation_sum(1, 1, cloud.executionContext());
-    plamatrix::internal::sumAsync(
-        workspace._meanDistances->template view<plamatrix::internal::Device::GPU>().asConst(),
-        plamatrix::internal::ReductionAxis::All,
-        distance_sum.template view<plamatrix::internal::Device::GPU>(), reduction_workspace, stream);
-    plamatrix::internal::sumAsync(
-        workspace._finiteWeights->template view<plamatrix::internal::Device::GPU>().asConst(),
-        plamatrix::internal::ReductionAxis::All,
-        finite_count.template view<plamatrix::internal::Device::GPU>(), reduction_workspace, stream);
-    plamatrix::internal::sumAsync(
-        workspace._invalidDistances->template view<plamatrix::internal::Device::GPU>().asConst(),
-        plamatrix::internal::ReductionAxis::All,
-        invalid_distance_count.template view<plamatrix::internal::Device::GPU>(), reduction_workspace, stream);
+    plamatrix::backend::v1::ResidentMatrix<double> distance_sum(1, 1, cloud.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<double> finite_count(1, 1, cloud.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<double> invalid_distance_count(1, 1, cloud.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<double> squared_deviation_sum(1, 1, cloud.executionContext());
+    plamatrix::backend::v1::sumAsync(
+        workspace._meanDistances->template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+        plamatrix::backend::v1::ReductionAxis::All,
+        distance_sum.template view<plamatrix::backend::v1::Device::GPU>(), reduction_workspace, stream);
+    plamatrix::backend::v1::sumAsync(
+        workspace._finiteWeights->template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+        plamatrix::backend::v1::ReductionAxis::All,
+        finite_count.template view<plamatrix::backend::v1::Device::GPU>(), reduction_workspace, stream);
+    plamatrix::backend::v1::sumAsync(
+        workspace._invalidDistances->template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+        plamatrix::backend::v1::ReductionAxis::All,
+        invalid_distance_count.template view<plamatrix::backend::v1::Device::GPU>(), reduction_workspace, stream);
     sorSquaredDeviationKernel<<<grid_size, kBlockSize, 0, stream>>>(
         workspace._meanDistances->data(),
         workspace._finiteWeights->data(),
@@ -547,10 +546,10 @@ statisticalOutlierRemovalKeepMaskDevice(
         point_count,
         workspace._squaredDeviations->data());
     PLAPOINT_CHECK_CUDA(cudaGetLastError());
-    plamatrix::internal::sumAsync(
-        workspace._squaredDeviations->template view<plamatrix::internal::Device::GPU>().asConst(),
-        plamatrix::internal::ReductionAxis::All,
-        squared_deviation_sum.template view<plamatrix::internal::Device::GPU>(), reduction_workspace, stream);
+    plamatrix::backend::v1::sumAsync(
+        workspace._squaredDeviations->template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+        plamatrix::backend::v1::ReductionAxis::All,
+        squared_deviation_sum.template view<plamatrix::backend::v1::Device::GPU>(), reduction_workspace, stream);
     sorThresholdKeepMaskKernel<<<grid_size, kBlockSize, 0, stream>>>(
         workspace._meanDistances->data(),
         workspace._finiteWeights->data(),
@@ -572,8 +571,8 @@ std::vector<std::uint8_t> radiusOutlierRemovalKeepMaskDeviceColumnMajor(
     const float* d_points, int point_count, float radius, int min_neighbors)
 {
     validatePointBuffer(d_points, point_count, "GPU radius outlier keep mask");
-    auto context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
-    plamatrix::internal::ResidentMatrix<float> points(point_count, 3, context);
+    auto context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
+    plamatrix::backend::v1::ResidentMatrix<float> points(point_count, 3, context);
     if (point_count > 0)
     {
         PLAPOINT_CHECK_CUDA(cudaMemcpyAsync(
@@ -581,7 +580,7 @@ std::vector<std::uint8_t> radiusOutlierRemovalKeepMaskDeviceColumnMajor(
             d_points,
             static_cast<std::size_t>(point_count) * 3u * sizeof(float),
             cudaMemcpyDeviceToDevice,
-            plamatrix::internal::cuda::NativeAccess::stream(*context)));
+            plamatrix::backend::v1::cuda::NativeAccess::stream(*context)));
         context->synchronize();
     }
     return copyMaskToHost(radiusOutlierRemovalKeepMaskMatrixImpl(points, radius, min_neighbors));
@@ -591,8 +590,8 @@ std::vector<std::uint8_t> radiusOutlierRemovalKeepMaskDeviceColumnMajor(
     const double* d_points, int point_count, double radius, int min_neighbors)
 {
     validatePointBuffer(d_points, point_count, "GPU radius outlier keep mask");
-    auto context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
-    plamatrix::internal::ResidentMatrix<double> points(point_count, 3, context);
+    auto context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
+    plamatrix::backend::v1::ResidentMatrix<double> points(point_count, 3, context);
     if (point_count > 0)
     {
         PLAPOINT_CHECK_CUDA(cudaMemcpyAsync(
@@ -600,22 +599,22 @@ std::vector<std::uint8_t> radiusOutlierRemovalKeepMaskDeviceColumnMajor(
             d_points,
             static_cast<std::size_t>(point_count) * 3u * sizeof(double),
             cudaMemcpyDeviceToDevice,
-            plamatrix::internal::cuda::NativeAccess::stream(*context)));
+            plamatrix::backend::v1::cuda::NativeAccess::stream(*context)));
         context->synchronize();
     }
     return copyMaskToHost(radiusOutlierRemovalKeepMaskMatrixImpl(points, radius, min_neighbors));
 }
 
-plamatrix::internal::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskDevice(
-    const plamatrix::internal::ResidentMatrix<float>& points,
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskDevice(
+    const plamatrix::backend::v1::ResidentMatrix<float>& points,
     float radius,
     int min_neighbors)
 {
     return radiusOutlierRemovalKeepMaskMatrixImpl(points, radius, min_neighbors);
 }
 
-plamatrix::internal::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskDevice(
-    const plamatrix::internal::ResidentMatrix<double>& points,
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t> radiusOutlierRemovalKeepMaskDevice(
+    const plamatrix::backend::v1::ResidentMatrix<double>& points,
     double radius,
     int min_neighbors)
 {
@@ -626,8 +625,8 @@ std::vector<std::uint8_t> statisticalOutlierRemovalKeepMaskDeviceColumnMajor(
     const float* d_points, int point_count, int mean_k, float stddev_mul)
 {
     validatePointBuffer(d_points, point_count, "GPU statistical outlier keep mask");
-    auto context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
-    plamatrix::internal::ResidentMatrix<float> points(point_count, 3, context);
+    auto context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
+    plamatrix::backend::v1::ResidentMatrix<float> points(point_count, 3, context);
     if (point_count > 0)
     {
         PLAPOINT_CHECK_CUDA(cudaMemcpyAsync(
@@ -635,7 +634,7 @@ std::vector<std::uint8_t> statisticalOutlierRemovalKeepMaskDeviceColumnMajor(
             d_points,
             static_cast<std::size_t>(point_count) * 3u * sizeof(float),
             cudaMemcpyDeviceToDevice,
-            plamatrix::internal::cuda::NativeAccess::stream(*context)));
+            plamatrix::backend::v1::cuda::NativeAccess::stream(*context)));
         context->synchronize();
     }
     return copyMaskToHost(statisticalOutlierRemovalKeepMaskMatrixImpl(points, mean_k, stddev_mul));
@@ -645,8 +644,8 @@ std::vector<std::uint8_t> statisticalOutlierRemovalKeepMaskDeviceColumnMajor(
     const double* d_points, int point_count, int mean_k, double stddev_mul)
 {
     validatePointBuffer(d_points, point_count, "GPU statistical outlier keep mask");
-    auto context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
-    plamatrix::internal::ResidentMatrix<double> points(point_count, 3, context);
+    auto context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
+    plamatrix::backend::v1::ResidentMatrix<double> points(point_count, 3, context);
     if (point_count > 0)
     {
         PLAPOINT_CHECK_CUDA(cudaMemcpyAsync(
@@ -654,54 +653,54 @@ std::vector<std::uint8_t> statisticalOutlierRemovalKeepMaskDeviceColumnMajor(
             d_points,
             static_cast<std::size_t>(point_count) * 3u * sizeof(double),
             cudaMemcpyDeviceToDevice,
-            plamatrix::internal::cuda::NativeAccess::stream(*context)));
+            plamatrix::backend::v1::cuda::NativeAccess::stream(*context)));
         context->synchronize();
     }
     return copyMaskToHost(statisticalOutlierRemovalKeepMaskMatrixImpl(points, mean_k, stddev_mul));
 }
 
-plamatrix::internal::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepMaskDevice(
-    const plamatrix::internal::ResidentMatrix<float>& points,
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepMaskDevice(
+    const plamatrix::backend::v1::ResidentMatrix<float>& points,
     int mean_k,
     float stddev_mul)
 {
     return statisticalOutlierRemovalKeepMaskMatrixImpl(points, mean_k, stddev_mul);
 }
 
-template plamatrix::internal::ResidentMatrix<std::uint8_t>
+template plamatrix::backend::v1::ResidentMatrix<std::uint8_t>
 radiusOutlierRemovalKeepMaskDevice<float>(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>&,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>&,
     float,
     int,
     OutlierRemovalGpuWorkspace<float>&,
     cudaStream_t);
 
-template plamatrix::internal::ResidentMatrix<std::uint8_t>
+template plamatrix::backend::v1::ResidentMatrix<std::uint8_t>
 radiusOutlierRemovalKeepMaskDevice<double>(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>&,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>&,
     double,
     int,
     OutlierRemovalGpuWorkspace<double>&,
     cudaStream_t);
 
-template plamatrix::internal::ResidentMatrix<std::uint8_t>
+template plamatrix::backend::v1::ResidentMatrix<std::uint8_t>
 statisticalOutlierRemovalKeepMaskDevice<float>(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>&,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>&,
     int,
     float,
     OutlierRemovalGpuWorkspace<float>&,
     cudaStream_t);
 
-template plamatrix::internal::ResidentMatrix<std::uint8_t>
+template plamatrix::backend::v1::ResidentMatrix<std::uint8_t>
 statisticalOutlierRemovalKeepMaskDevice<double>(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>&,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>&,
     int,
     double,
     OutlierRemovalGpuWorkspace<double>&,
     cudaStream_t);
 
-plamatrix::internal::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepMaskDevice(
-    const plamatrix::internal::ResidentMatrix<double>& points,
+plamatrix::backend::v1::ResidentMatrix<std::uint8_t> statisticalOutlierRemovalKeepMaskDevice(
+    const plamatrix::backend::v1::ResidentMatrix<double>& points,
     int mean_k,
     double stddev_mul)
 {

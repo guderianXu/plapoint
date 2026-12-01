@@ -3,7 +3,7 @@
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/geometry_cloud.h>
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <algorithm>
 #include <array>

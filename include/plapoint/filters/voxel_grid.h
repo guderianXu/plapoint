@@ -7,9 +7,9 @@
 #include <plapoint/gpu/cuda_check.h>
 #include <plapoint/gpu/voxel_grid.h>
 #endif
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -26,7 +26,7 @@ namespace plapoint
 {
 
     template <typename Scalar,
-              plamatrix::internal::Device Dev = plamatrix::internal::Device::CPU,
+              plamatrix::backend::v1::Device Dev = plamatrix::backend::v1::Device::CPU,
               typename Enable = void>
     class VoxelGrid : public Filter<Scalar, Dev>
     {
@@ -65,7 +65,7 @@ namespace plapoint
         {
             if (!this->_input)
                 return;
-            if constexpr (Dev == plamatrix::internal::Device::GPU)
+            if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
             {
 #ifndef PLAPOINT_WITH_CUDA
                 throw std::runtime_error("PlaPoint was built without CUDA support");
@@ -220,19 +220,19 @@ namespace plapoint
 
     private:
 #ifdef PLAPOINT_WITH_CUDA
-        template <plamatrix::internal::Device D = Dev>
-        std::enable_if_t<D == plamatrix::internal::Device::GPU, void> applyFilterGpu(PointCloudType& output)
+        template <plamatrix::backend::v1::Device D = Dev>
+        std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void> applyFilterGpu(PointCloudType& output)
         {
             if (this->_input->hasNormals() || this->_input->hasColors() || this->_input->hasIntensities() ||
                 this->_input->hasScalarFields())
             {
                 auto cpu_input =
-                    std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>(
+                    std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>(
                         this->_input->toCpu());
-                VoxelGrid<Scalar, plamatrix::internal::Device::CPU> cpu_filter;
+                VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> cpu_filter;
                 cpu_filter.setInputCloud(cpu_input);
                 cpu_filter.setLeafSize(_leaf_x, _leaf_y, _leaf_z);
-                plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> cpu_output;
+                plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> cpu_output;
                 cpu_filter.filter(cpu_output);
                 output = cpu_output.toGpu(this->_input->executionContext());
                 return;
@@ -247,17 +247,17 @@ namespace plapoint
             if (point_count == 0)
             {
                 output =
-                    PointCloudType(plamatrix::internal::ResidentMatrix<Scalar>(0, 3, this->_input->executionContext()),
+                    PointCloudType(plamatrix::backend::v1::ResidentMatrix<Scalar>(0, 3, this->_input->executionContext()),
                                    this->_input->executionContext());
                 return;
             }
 
-            plamatrix::internal::ResidentMatrix<Scalar> centroid_storage(
+            plamatrix::backend::v1::ResidentMatrix<Scalar> centroid_storage(
                 static_cast<plamatrix::Index>(n), 3, this->_input->executionContext());
             const int centroid_count = gpu::voxelGridDownsampleColumnMajor(
                 this->_input->points(), _leaf_x, _leaf_y, _leaf_z, centroid_storage);
 
-            plamatrix::internal::ResidentMatrix<Scalar> points(
+            plamatrix::backend::v1::ResidentMatrix<Scalar> points(
                 static_cast<plamatrix::Index>(centroid_count), 3, this->_input->executionContext());
             if (centroid_count > 0)
             {
@@ -354,50 +354,50 @@ namespace plapoint
         {
             if (normals)
             {
-                if constexpr (Dev == plamatrix::internal::Device::CPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
                 {
                     output.setNormals(std::move(*normals));
                 }
                 else
                 {
                     output.setNormals(
-                        plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(*normals, *output.executionContext()));
+                        plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(*normals, *output.executionContext()));
                 }
             }
             if (colors)
             {
-                if constexpr (Dev == plamatrix::internal::Device::CPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
                 {
                     output.setColors(std::move(*colors));
                 }
                 else
                 {
-                    output.setColors(plamatrix::internal::ResidentMatrix<std::uint8_t>::copyFrom(
+                    output.setColors(plamatrix::backend::v1::ResidentMatrix<std::uint8_t>::copyFrom(
                         *colors, *output.executionContext()));
                 }
             }
             if (intensities)
             {
-                if constexpr (Dev == plamatrix::internal::Device::CPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
                 {
                     output.setIntensities(std::move(*intensities));
                 }
                 else
                 {
-                    output.setIntensities(plamatrix::internal::ResidentMatrix<std::uint16_t>::copyFrom(
+                    output.setIntensities(plamatrix::backend::v1::ResidentMatrix<std::uint16_t>::copyFrom(
                         *intensities, *output.executionContext()));
                 }
             }
             if (scalar_fields)
             {
-                if constexpr (Dev == plamatrix::internal::Device::CPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
                 {
                     output.setScalarFields(this->_input->scalarFieldNames(), std::move(*scalar_fields));
                 }
                 else
                 {
                     output.setScalarFields(this->_input->scalarFieldNames(),
-                                           plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(
+                                           plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(
                                                *scalar_fields, *output.executionContext()));
                 }
             }
@@ -832,7 +832,7 @@ namespace plapoint
     } // namespace detail
 
     template <typename PointT>
-    class VoxelGrid<PointT, plamatrix::internal::Device::CPU, std::enable_if_t<!std::is_arithmetic_v<PointT>>>
+    class VoxelGrid<PointT, plamatrix::backend::v1::Device::CPU, std::enable_if_t<!std::is_arithmetic_v<PointT>>>
         : public detail::PointVoxelGridAdapter<PointT, VoxelGrid<PointT>>
     {
     };

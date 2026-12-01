@@ -75,14 +75,12 @@ if(DEFINED PLAPOINT_WITH_OPENCL)
 endif()
 option(PLAPOINT_WITH_OPENCL "Build CPU-owned OpenCL processing backends" ON)
 
-# OpenMP (required by plamatrix)
-find_package(OpenMP REQUIRED)
 find_package(Eigen3 CONFIG REQUIRED)
 find_package(Boost REQUIRED)
 
 # Find plamatrix (or reuse target when included as submodule)
 if(NOT TARGET plamatrix::plamatrix)
-    find_package(plamatrix REQUIRED)
+    find_package(plamatrix 1.1 CONFIG REQUIRED)
 endif()
 
 get_target_property(_PLAPOINT_PLAMATRIX_DEFS plamatrix::plamatrix INTERFACE_COMPILE_DEFINITIONS)

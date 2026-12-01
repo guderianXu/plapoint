@@ -14,7 +14,7 @@
 #endif
 
 #include <plamatrix/dense/matrix_self_adjoint.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <plapoint/opencl/preprocessing.h>
 
@@ -27,7 +27,7 @@ namespace
 
     template <typename Scalar>
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>
-    estimateNormalsImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& input, int k)
+    estimateNormalsImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& input, int k)
     {
         if (k < 3 || k > 32)
         {
@@ -170,13 +170,13 @@ namespace
 } // namespace
 
 plamatrix::MatrixXf
-estimateNormals(const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>& input, int k)
+estimateNormals(const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>& input, int k)
 {
     return estimateNormalsImpl(input, k);
 }
 
 plamatrix::MatrixXd
-estimateNormals(const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>& input, int k)
+estimateNormals(const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>& input, int k)
 {
     return estimateNormalsImpl(input, k);
 }

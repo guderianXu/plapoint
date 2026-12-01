@@ -16,8 +16,8 @@
 #include <cuda_runtime.h>
 
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/features/normal_refinement.h>
@@ -30,10 +30,10 @@ namespace
 {
 
 template <typename Scalar>
-using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
 template <typename Scalar>
-using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
 void CUDART_CB brieflyHoldStream(void*)
 {
@@ -64,7 +64,7 @@ plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>
 smoothDirect(const GpuCloud<Scalar>& cloud,
              const plapoint::gpu::GpuSpatialIndex<Scalar>& index,
              int k,
-             plamatrix::internal::ResidentMatrix<Scalar>& output,
+             plamatrix::backend::v1::ResidentMatrix<Scalar>& output,
              plapoint::gpu::NormalRefinementGpuWorkspace<Scalar>& workspace,
              cudaStream_t stream)
 {
@@ -100,7 +100,7 @@ TYPED_TEST(NormalRefinementGpuTest, AveragesKNearestNormals)
     plapoint::gpu::GpuSpatialIndex<Scalar> index;
     index.buildAdaptive(gpu_cloud);
     plapoint::gpu::NormalRefinementGpuWorkspace<Scalar> workspace;
-    plamatrix::internal::ResidentMatrix<Scalar> output(
+    plamatrix::backend::v1::ResidentMatrix<Scalar> output(
         static_cast<plamatrix::Index>(gpu_cloud.size()), 3, gpu_cloud.executionContext());
 
     const auto actual = smoothDirect(gpu_cloud, index, 2, output, workspace, nullptr);
@@ -131,7 +131,7 @@ TYPED_TEST(NormalRefinementGpuTest, PreservesSourceNormalWhenNeighborSumIsZero)
     plapoint::gpu::GpuSpatialIndex<Scalar> index;
     index.buildAdaptive(gpu_cloud);
     plapoint::gpu::NormalRefinementGpuWorkspace<Scalar> workspace;
-    plamatrix::internal::ResidentMatrix<Scalar> output(
+    plamatrix::backend::v1::ResidentMatrix<Scalar> output(
         static_cast<plamatrix::Index>(gpu_cloud.size()), 3, gpu_cloud.executionContext());
 
     const auto actual = smoothDirect(gpu_cloud, index, 2, output, workspace, nullptr);
@@ -158,7 +158,7 @@ TYPED_TEST(NormalRefinementGpuTest, UsesAllAvailableNeighborsWhenKExceedsPointCo
     plapoint::gpu::GpuSpatialIndex<Scalar> index;
     index.buildAdaptive(gpu_cloud);
     plapoint::gpu::NormalRefinementGpuWorkspace<Scalar> workspace;
-    plamatrix::internal::ResidentMatrix<Scalar> output(
+    plamatrix::backend::v1::ResidentMatrix<Scalar> output(
         static_cast<plamatrix::Index>(gpu_cloud.size()), 3, gpu_cloud.executionContext());
 
     const auto actual = smoothDirect(gpu_cloud, index, 8, output, workspace, nullptr);
@@ -229,7 +229,7 @@ TEST(NormalRefinementGpuDirectTest, PreservesSourceWhenSelectedNeighborNormalIsN
     plapoint::gpu::GpuSpatialIndex<float> index;
     index.buildAdaptive(gpu_cloud);
     plapoint::gpu::NormalRefinementGpuWorkspace<float> workspace;
-    plamatrix::internal::ResidentMatrix<float> output(
+    plamatrix::backend::v1::ResidentMatrix<float> output(
         static_cast<plamatrix::Index>(gpu_cloud.size()), 3, gpu_cloud.executionContext());
 
     const auto actual = smoothDirect(gpu_cloud, index, 2, output, workspace, nullptr);
@@ -296,10 +296,10 @@ TEST(NormalRefinementGpuDirectTest, HighLevelUpdatesOnlyNormalsAndPreservesPoint
     cpu_cloud.setTextureCoords(std::move(texture_coords));
     auto gpu_cloud = std::make_shared<GpuCloud<Scalar>>(cpu_cloud.toGpu());
     auto tree = std::make_shared<
-        plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+        plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     tree->setInputCloud(gpu_cloud);
     tree->build();
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::GPU> refinement;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::GPU> refinement;
     refinement.setInputCloud(gpu_cloud);
     refinement.setSearchMethod(tree);
 
@@ -338,7 +338,7 @@ TEST(NormalRefinementGpuDirectTest, ReusesOutputAndWorkspaceOnNonDefaultStream)
     plapoint::gpu::GpuSpatialIndex<float> index;
     index.buildAdaptive(gpu_cloud);
     plapoint::gpu::NormalRefinementGpuWorkspace<float> workspace;
-    plamatrix::internal::ResidentMatrix<float> output(
+    plamatrix::backend::v1::ResidentMatrix<float> output(
         static_cast<plamatrix::Index>(gpu_cloud.size()), 3, gpu_cloud.executionContext());
     cudaStream_t stream = nullptr;
     PLAPOINT_CHECK_CUDA(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
@@ -371,7 +371,7 @@ TEST(NormalRefinementGpuDirectTest, RejectsCrossStreamReuseUntilReset)
     plapoint::gpu::GpuSpatialIndex<float> index;
     index.buildAdaptive(gpu_cloud);
     plapoint::gpu::NormalRefinementGpuWorkspace<float> workspace;
-    plamatrix::internal::ResidentMatrix<float> output(
+    plamatrix::backend::v1::ResidentMatrix<float> output(
         static_cast<plamatrix::Index>(gpu_cloud.size()), 3, gpu_cloud.executionContext());
     cudaStream_t first_stream = nullptr;
     cudaStream_t second_stream = nullptr;
@@ -409,7 +409,7 @@ TEST(NormalRefinementGpuDirectTest, ResetStreamRejectsPendingWork)
     plapoint::gpu::GpuSpatialIndex<float> index;
     index.buildAdaptive(gpu_cloud);
     plapoint::gpu::NormalRefinementGpuWorkspace<float> workspace;
-    plamatrix::internal::ResidentMatrix<float> output(
+    plamatrix::backend::v1::ResidentMatrix<float> output(
         static_cast<plamatrix::Index>(gpu_cloud.size()), 3, gpu_cloud.executionContext());
     cudaStream_t stream = nullptr;
     PLAPOINT_CHECK_CUDA(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
@@ -441,7 +441,7 @@ TEST(NormalRefinementGpuDirectTest, OrdinaryOutputSurvivesDestroyedStreamAndCanB
     plapoint::gpu::GpuSpatialIndex<float> index;
     index.buildAdaptive(gpu_cloud);
     plapoint::gpu::NormalRefinementGpuWorkspace<float> workspace;
-    plamatrix::internal::ResidentMatrix<float> output(
+    plamatrix::backend::v1::ResidentMatrix<float> output(
         static_cast<plamatrix::Index>(gpu_cloud.size()), 3, gpu_cloud.executionContext());
     cudaStream_t first_stream = nullptr;
     PLAPOINT_CHECK_CUDA(cudaStreamCreateWithFlags(&first_stream, cudaStreamNonBlocking));
@@ -472,15 +472,15 @@ TEST(NormalRefinementGpuDirectTest, HighLevelKGreaterThanThirtyTwoKeepsHostCompa
     auto cpu_cloud = std::make_shared<CpuCloud<float>>(std::move(cpu_value));
     auto gpu_cloud = std::make_shared<GpuCloud<float>>(cpu_cloud->toGpu());
     auto cpu_tree = std::make_shared<
-        plapoint::search::internal::DeviceKdTree<float, plamatrix::internal::Device::CPU>>();
+        plapoint::search::internal::DeviceKdTree<float, plamatrix::backend::v1::Device::CPU>>();
     auto gpu_tree = std::make_shared<
-        plapoint::search::internal::DeviceKdTree<float, plamatrix::internal::Device::GPU>>();
+        plapoint::search::internal::DeviceKdTree<float, plamatrix::backend::v1::Device::GPU>>();
     cpu_tree->setInputCloud(cpu_cloud);
     gpu_tree->setInputCloud(gpu_cloud);
     cpu_tree->build();
     gpu_tree->build();
-    plapoint::NormalRefinement<float, plamatrix::internal::Device::CPU> cpu_refinement;
-    plapoint::NormalRefinement<float, plamatrix::internal::Device::GPU> gpu_refinement;
+    plapoint::NormalRefinement<float, plamatrix::backend::v1::Device::CPU> cpu_refinement;
+    plapoint::NormalRefinement<float, plamatrix::backend::v1::Device::GPU> gpu_refinement;
     cpu_refinement.setInputCloud(cpu_cloud);
     cpu_refinement.setSearchMethod(cpu_tree);
     gpu_refinement.setInputCloud(gpu_cloud);

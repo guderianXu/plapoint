@@ -14,12 +14,12 @@ namespace
 {
 
     template <typename Scalar>
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>
     toDeviceCloud(const GeometryCloud<Scalar>& source)
     {
         source.validate();
         plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> coordinates = source.points();
-        plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> cloud(std::move(coordinates));
+        plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> cloud(std::move(coordinates));
         if (source.hasNormals())
             cloud.setNormals(*source.normals());
         if (source.hasColors())

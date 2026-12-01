@@ -6,8 +6,8 @@
 #include <plapoint/search/kdtree.h>
 
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #include <cstdint>
 #include <limits>
@@ -30,7 +30,7 @@ bool hasCudaDeviceForFilterIndices()
 }
 
 template <typename Scalar>
-void writeDevicePoint(plamatrix::internal::ResidentMatrix<Scalar>& points,
+void writeDevicePoint(plamatrix::backend::v1::ResidentMatrix<Scalar>& points,
                       plamatrix::Index row, int column, Scalar value)
 {
     auto host_points = points.toHostMatrix();
@@ -49,9 +49,9 @@ void expectVectorEq(const std::vector<T>& actual, const std::vector<T>& expected
 }
 
 template <typename Scalar>
-std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>> makeRadiusCloudWithAttributes()
+std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>> makeRadiusCloudWithAttributes()
 {
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> points(4, 3);
     plamatrix::Matrix<std::uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(4, 3);
@@ -74,9 +74,9 @@ std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Dev
 }
 
 template <typename Scalar>
-std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>> makeSorCloudWithAttributes()
+std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>> makeSorCloudWithAttributes()
 {
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> points(5, 3);
     plamatrix::Matrix<std::uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(5, 3);
@@ -105,9 +105,9 @@ std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Dev
 }
 
 template <typename Scalar>
-plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> makeCompleteAttributeCloud()
+plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> makeCompleteAttributeCloud()
 {
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     constexpr int count = 6;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> points(count, 3);
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> normals(count, 3);
@@ -153,13 +153,13 @@ TEST(FilterIndicesGpuTest, RadiusMaskAndRemovedIndicesMatchCpuAndCopyAttributes)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto cpu_cloud = makeRadiusCloudWithAttributes<Scalar>();
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    plapoint::RadiusOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> cpu_ror;
+    plapoint::RadiusOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> cpu_ror;
     cpu_ror.setInputCloud(cpu_cloud);
     cpu_ror.setRadius(Scalar(0.25));
     cpu_ror.setMinNeighbors(2);
@@ -172,7 +172,7 @@ TEST(FilterIndicesGpuTest, RadiusMaskAndRemovedIndicesMatchCpuAndCopyAttributes)
     expectVectorEq<std::uint8_t>(keep_mask, {1, 1, 1, 0});
     expectVectorEq(plapoint::gpu::removedIndicesFromKeepMask(keep_mask), cpu_removed);
 
-    plapoint::RadiusOutlierRemoval<Scalar, plamatrix::internal::Device::GPU> gpu_ror;
+    plapoint::RadiusOutlierRemoval<Scalar, plamatrix::backend::v1::Device::GPU> gpu_ror;
     gpu_ror.setInputCloud(gpu_cloud);
     gpu_ror.setRadius(Scalar(0.25));
     gpu_ror.setMinNeighbors(2);
@@ -198,7 +198,7 @@ TEST(FilterIndicesGpuTest, GatherRejectsMalformedAttributeShapeBeforeLaunchingKe
     }
 
     auto cloud = makeCompleteAttributeCloud<float>().toGpu();
-    *cloud.colors() = plamatrix::internal::ResidentMatrix<std::uint8_t>(
+    *cloud.colors() = plamatrix::backend::v1::ResidentMatrix<std::uint8_t>(
         cloud.size() - 1, 3, cloud.executionContext());
 
     EXPECT_THROW(
@@ -214,8 +214,8 @@ TEST(FilterIndicesGpuTest, RadiusKeepMaskCanStayInPlaMatrixGpuStorage)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto cpu_cloud = makeRadiusCloudWithAttributes<Scalar>();
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
@@ -240,16 +240,16 @@ TEST(FilterIndicesGpuTest, SorMaskAndRemovedIndicesMatchCpuAndCopyAttributes)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto cpu_cloud = makeSorCloudWithAttributes<Scalar>();
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     cpu_tree->setInputCloud(cpu_cloud);
     cpu_tree->build();
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> cpu_sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> cpu_sor;
     cpu_sor.setInputCloud(cpu_cloud);
     cpu_sor.setSearchMethod(cpu_tree);
     cpu_sor.setMeanK(2);
@@ -263,10 +263,10 @@ TEST(FilterIndicesGpuTest, SorMaskAndRemovedIndicesMatchCpuAndCopyAttributes)
     expectVectorEq<std::uint8_t>(keep_mask, {1, 1, 1, 1, 0});
     expectVectorEq(plapoint::gpu::removedIndicesFromKeepMask(keep_mask), cpu_removed);
 
-    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     gpu_tree->setInputCloud(gpu_cloud);
     gpu_tree->build();
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::GPU> gpu_sor;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::GPU> gpu_sor;
     gpu_sor.setInputCloud(gpu_cloud);
     gpu_sor.setSearchMethod(gpu_tree);
     gpu_sor.setMeanK(2);
@@ -293,8 +293,8 @@ TEST(FilterIndicesGpuTest, SorKeepMaskCanStayInPlaMatrixGpuStorage)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto cpu_cloud = makeSorCloudWithAttributes<Scalar>();
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
@@ -355,8 +355,8 @@ TEST(FilterIndicesGpuTest, IndexedMasksOutliveWorkspaceAndOwningStream)
     }
 
     using Scalar = float;
-    using Mask = plamatrix::internal::ResidentMatrix<std::uint8_t>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Mask = plamatrix::backend::v1::ResidentMatrix<std::uint8_t>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
     const auto gpu_cloud = makeCompleteAttributeCloud<Scalar>().toGpu();
     std::optional<Mask> radius_mask;
     std::optional<Mask> sor_mask;
@@ -395,7 +395,7 @@ TEST(FilterIndicesGpuTest, IndexedMaskRetainsContextAfterInputCloudDestruction)
         GTEST_SKIP() << "No CUDA device, skipping GPU context lifetime test";
     }
 
-    std::optional<plamatrix::internal::ResidentMatrix<std::uint8_t>> mask;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<std::uint8_t>> mask;
     {
         auto cloud = makeCompleteAttributeCloud<float>().toGpu();
         plapoint::gpu::OutlierRemovalGpuWorkspace<float> workspace;
@@ -466,7 +466,7 @@ TEST(FilterIndicesGpuTest, SorDoubleDistanceOverflowMatchesCpuRejection)
     }
 
     using Scalar = double;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> points(3, 3);
     points.setConstant(Scalar(0));
     points.operator()(0, 0) = -std::numeric_limits<Scalar>::max();
@@ -474,10 +474,10 @@ TEST(FilterIndicesGpuTest, SorDoubleDistanceOverflowMatchesCpuRejection)
     points.operator()(2, 0) = std::numeric_limits<Scalar>::max() / Scalar(2);
     auto cpu_cloud = std::make_shared<CpuCloud>(std::move(points));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cpu_cloud);
     tree->build();
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> cpu_filter;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> cpu_filter;
     cpu_filter.setInputCloud(cpu_cloud);
     cpu_filter.setSearchMethod(tree);
     cpu_filter.setMeanK(1);
@@ -503,7 +503,7 @@ TEST(FilterIndicesGpuTest, SorRepeatedDoubleDistanceOverflowMatchesCpuRejection)
     }
 
     using Scalar = double;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> points(5, 3);
     points.setConstant(Scalar(0));
     const Scalar maximum = std::numeric_limits<Scalar>::max();
@@ -514,10 +514,10 @@ TEST(FilterIndicesGpuTest, SorRepeatedDoubleDistanceOverflowMatchesCpuRejection)
     points.operator()(4, 0) = Scalar(0.8) * maximum;
     auto cpu_cloud = std::make_shared<CpuCloud>(std::move(points));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cpu_cloud);
     tree->build();
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> cpu_filter;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> cpu_filter;
     cpu_filter.setInputCloud(cpu_cloud);
     cpu_filter.setSearchMethod(tree);
     cpu_filter.setMeanK(3);
@@ -543,7 +543,7 @@ TEST(FilterIndicesGpuTest, SorDoubleGlobalStatisticsRemainFiniteAfterScaling)
     }
 
     using Scalar = double;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> points(4, 3);
     points.setConstant(Scalar(0));
     const Scalar maximum = std::numeric_limits<Scalar>::max();
@@ -553,10 +553,10 @@ TEST(FilterIndicesGpuTest, SorDoubleGlobalStatisticsRemainFiniteAfterScaling)
     points.operator()(3, 0) = Scalar(0.75) * maximum;
     auto cpu_cloud = std::make_shared<CpuCloud>(std::move(points));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cpu_cloud);
     tree->build();
-    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> cpu_filter;
+    plapoint::StatisticalOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> cpu_filter;
     cpu_filter.setInputCloud(cpu_cloud);
     cpu_filter.setSearchMethod(tree);
     cpu_filter.setMeanK(1);
@@ -687,8 +687,8 @@ TEST(FilterIndicesGpuTest, RadiusBoundaryCases)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto empty_cpu = std::make_shared<CpuCloud>(0);
     auto empty_gpu = std::make_shared<GpuCloud>(empty_cpu->toGpu());
@@ -696,7 +696,7 @@ TEST(FilterIndicesGpuTest, RadiusBoundaryCases)
         empty_gpu->points().data(), 0, Scalar(1), 1);
     EXPECT_TRUE(empty_mask.empty());
 
-    plapoint::RadiusOutlierRemoval<Scalar, plamatrix::internal::Device::GPU> empty_ror;
+    plapoint::RadiusOutlierRemoval<Scalar, plamatrix::backend::v1::Device::GPU> empty_ror;
     empty_ror.setInputCloud(empty_gpu);
     empty_ror.setRadius(Scalar(1));
     empty_ror.setMinNeighbors(1);
@@ -743,8 +743,8 @@ TEST(FilterIndicesGpuTest, SorBoundaryCases)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto empty_cpu = std::make_shared<CpuCloud>(0);
     auto empty_gpu = std::make_shared<GpuCloud>(empty_cpu->toGpu());
@@ -792,8 +792,8 @@ TEST(FilterIndicesGpuTest, GatherPointCloudByIndicesCopiesDeviceAttributes)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> points(4, 3);
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> normals(4, 3);
@@ -859,7 +859,7 @@ TEST(FilterIndicesGpuTest, GatherPointCloudByIndicesRejectsInvalidIndex)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto cloud = CpuCloud(2).toGpu();
 

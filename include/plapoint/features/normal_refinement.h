@@ -3,8 +3,8 @@
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/search/kdtree.h>
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 #ifdef PLAPOINT_WITH_CUDA
 #include <cuda_runtime.h>
 #include <plapoint/gpu/cuda_check.h>
@@ -18,7 +18,7 @@
 
 namespace plapoint {
 
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 class NormalRefinement
 {
 public:
@@ -37,7 +37,7 @@ public:
         if (k <= 0) throw std::invalid_argument("NormalRefinement: k must be positive");
 
 #ifdef PLAPOINT_WITH_CUDA
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
             if (k <= 32)
             {
@@ -48,7 +48,7 @@ public:
                 gpu::GpuSpatialIndex<Scalar> index;
                 index.buildAdaptive(*_cloud);
                 gpu::NormalRefinementGpuWorkspace<Scalar> workspace;
-                plamatrix::internal::ResidentMatrix<Scalar> refined_normals(
+                plamatrix::backend::v1::ResidentMatrix<Scalar> refined_normals(
                     static_cast<plamatrix::Index>(_cloud->size()), 3, _cloud->executionContext());
                 gpu::smoothNormalsAsync(
                     *_cloud, index, k, refined_normals, workspace, nullptr);
@@ -98,7 +98,7 @@ public:
     {
         if (!_cloud || !_cloud->hasNormals()) return;
 #ifdef PLAPOINT_WITH_CUDA
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
             gpu::orientNormalsTowardViewpointAsync(*_cloud, viewpoint, nullptr);
             PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(nullptr));
@@ -127,7 +127,7 @@ private:
     static plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>
     toCpuCopy(const typename PointCloudType::MatrixType& m)
     {
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             return m;
         }
@@ -145,13 +145,13 @@ private:
 
     void setCloudNormals(plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>&& normals_cpu)
     {
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             _cloud->setNormals(std::move(normals_cpu));
         }
         else
         {
-            _cloud->setNormals(plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(
+            _cloud->setNormals(plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(
                 normals_cpu, _cloud->executionContext()));
         }
     }

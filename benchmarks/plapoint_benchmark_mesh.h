@@ -27,7 +27,7 @@ std::shared_ptr<plapoint::GeometryCloud<float>> makePoissonBenchmarkCloud(int co
     return cloud;
 }
 
-Cloud<plamatrix::internal::Device::CPU> makeHeightGridBenchmarkCloud(int count, int& side)
+Cloud<plamatrix::backend::v1::Device::CPU> makeHeightGridBenchmarkCloud(int count, int& side)
 {
     side = std::max(4, static_cast<int>(std::ceil(std::sqrt(static_cast<double>(count)))));
     plamatrix::MatrixXf points(count, 3);
@@ -39,7 +39,7 @@ Cloud<plamatrix::internal::Device::CPU> makeHeightGridBenchmarkCloud(int count, 
         points(index, 1) = static_cast<float>(y);
         points(index, 2) = std::sin(static_cast<float>(x) * 0.2f) + std::cos(static_cast<float>(y) * 0.15f);
     }
-    return Cloud<plamatrix::internal::Device::CPU>(std::move(points));
+    return Cloud<plamatrix::backend::v1::Device::CPU>(std::move(points));
 }
 
 void benchmarkMarchingCubesField(int points, int iterations)
@@ -62,10 +62,10 @@ void benchmarkMarchingCubesField(int points, int iterations)
             }
         }
     }
-    auto context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
-    const auto field_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(field_cpu, context);
+    auto context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
+    const auto field_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(field_cpu, context);
     plapoint::gpu::MarchingCubesGpuWorkspace<float> workspace;
-    Cloud<plamatrix::internal::Device::GPU> output;
+    Cloud<plamatrix::backend::v1::Device::GPU> output;
     const double elapsed =
         bestMilliseconds(iterations,
                          [&]()
@@ -152,14 +152,14 @@ PoissonBenchmarkFixture preparePoissonBenchmark(int points, int depth)
 void benchmarkPoisson(PoissonBenchmarkFixture& fixture, int iterations)
 {
     const auto& system = fixture.assembled.lastSystem();
-    auto context = plamatrix::internal::ExecutionContext::create({plamatrix::internal::Backend::Cuda, 0});
-    const auto matrix_gpu = plamatrix::internal::ResidentCsrMatrix<float>::copyFrom(system.matrix, context);
-    const auto rhs_gpu = plamatrix::internal::ResidentVector<float>::copyFrom(system.rhs, context);
-    plamatrix::internal::ResidentVector<float> solution(system.matrix.rows(), context);
-    plamatrix::internal::SolveOptions solver_options;
+    auto context = plamatrix::backend::v1::ExecutionContext::create({plamatrix::backend::v1::Backend::Cuda, 0});
+    const auto matrix_gpu = plamatrix::backend::v1::ResidentCsrMatrix<float>::copyFrom(system.matrix, context);
+    const auto rhs_gpu = plamatrix::backend::v1::ResidentVector<float>::copyFrom(system.rhs, context);
+    plamatrix::backend::v1::ResidentVector<float> solution(system.matrix.rows(), context);
+    plamatrix::backend::v1::SolveOptions solver_options;
     solver_options.maxIterations = 500;
     solver_options.relativeTolerance = 1.0e-3;
-    plamatrix::internal::IterativeSolverReport solver_report;
+    plamatrix::backend::v1::IterativeSolverReport solver_report;
     double elapsed = bestMilliseconds(iterations,
                                       [&]()
                                       {
@@ -169,7 +169,7 @@ void benchmarkPoisson(PoissonBenchmarkFixture& fixture, int iterations)
                                           // PCG uses the resident context stream, not the CUDA default stream.
                                           PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(nullptr));
                                           solver_report =
-                                              plamatrix::internal::pcg(matrix_gpu, rhs_gpu, solution, solver_options, context);
+                                              plamatrix::backend::v1::pcg(matrix_gpu, rhs_gpu, solution, solver_options, context);
                                       });
     printResult("poisson_solve", static_cast<int>(system.leafNodes.size()), iterations, elapsed);
     if (!solver_report.converged)

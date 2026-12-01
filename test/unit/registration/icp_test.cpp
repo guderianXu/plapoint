@@ -2,7 +2,7 @@
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/search/kdtree.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -66,7 +66,7 @@ namespace
 TEST(ICPTest, IdentityAlignment)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     // Same cloud as source and target => identity transform
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(10, 3);
@@ -88,7 +88,7 @@ TEST(ICPTest, IdentityAlignment)
     auto source = std::make_shared<Cloud>(std::move(mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(10);
@@ -107,15 +107,15 @@ TEST(ICPTest, IdentityAlignment)
 
 TEST(ICPTest, ThrowsIfNoInput)
 {
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::CPU> icp;
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> output;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::CPU> icp;
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> output;
     EXPECT_THROW(icp.align(output), std::runtime_error);
 }
 
 TEST(ICPTest, ThrowsForEmptySourceOrTarget)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto empty = std::make_shared<Cloud>(0);
 
@@ -127,12 +127,12 @@ TEST(ICPTest, ThrowsForEmptySourceOrTarget)
 
     Cloud output;
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> empty_source_icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> empty_source_icp;
     empty_source_icp.setInputSource(empty);
     empty_source_icp.setInputTarget(one_point);
     EXPECT_THROW(empty_source_icp.align(output), std::invalid_argument);
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> empty_target_icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> empty_target_icp;
     empty_target_icp.setInputSource(one_point);
     empty_target_icp.setInputTarget(empty);
     EXPECT_THROW(empty_target_icp.align(output), std::invalid_argument);
@@ -141,7 +141,7 @@ TEST(ICPTest, ThrowsForEmptySourceOrTarget)
 TEST(ICPTest, RejectsSmallSampleWithFewerThanThreeCorrespondences)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     auto tgt_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
@@ -159,7 +159,7 @@ TEST(ICPTest, RejectsSmallSampleWithFewerThanThreeCorrespondences)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
 
@@ -170,7 +170,7 @@ TEST(ICPTest, RejectsSmallSampleWithFewerThanThreeCorrespondences)
 TEST(ICPTest, RejectsDisjointCloudsWhenCorrespondenceDistanceExcludesAllMatches)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
     auto tgt_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
@@ -193,7 +193,7 @@ TEST(ICPTest, RejectsDisjointCloudsWhenCorrespondenceDistanceExcludesAllMatches)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(Scalar(1));
@@ -205,7 +205,7 @@ TEST(ICPTest, RejectsDisjointCloudsWhenCorrespondenceDistanceExcludesAllMatches)
 TEST(ICPTest, RejectsMismatchedTargetWithDegenerateCorrespondenceGeometry)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
     src_mat.operator()(0, 0) = 0;
@@ -232,7 +232,7 @@ TEST(ICPTest, RejectsMismatchedTargetWithDegenerateCorrespondenceGeometry)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(Scalar(10));
@@ -243,7 +243,7 @@ TEST(ICPTest, RejectsMismatchedTargetWithDegenerateCorrespondenceGeometry)
 
 TEST(ICPTest, RejectsInvalidIterationAndEpsilonParameters)
 {
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::CPU> icp;
     EXPECT_THROW(icp.setMaxIterations(-1), std::invalid_argument);
     EXPECT_THROW(icp.setMaximumIterations(0), std::invalid_argument);
     icp.setMaximumIterations(7);
@@ -260,7 +260,7 @@ TEST(ICPTest, RejectsInvalidIterationAndEpsilonParameters)
 
 TEST(ICPTest, RejectsInvalidCorrespondenceDistance)
 {
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::CPU> icp;
     EXPECT_THROW(icp.setMaxCorrespondenceDistance(0.0f), std::invalid_argument);
     EXPECT_THROW(icp.setMaxCorrespondenceDistance(std::numeric_limits<float>::quiet_NaN()), std::invalid_argument);
     EXPECT_THROW(icp.setMaxCorrespondenceDistance(-std::numeric_limits<float>::infinity()), std::invalid_argument);
@@ -274,7 +274,7 @@ TEST(ICPTest, RejectsInvalidCorrespondenceDistance)
 TEST(ICPTest, MaxCorrespondenceDistanceIgnoresFarSourceOutlier)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
     src_mat.operator()(0, 0) = 0;
@@ -308,7 +308,7 @@ TEST(ICPTest, MaxCorrespondenceDistanceIgnoresFarSourceOutlier)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(5);
@@ -325,7 +325,7 @@ TEST(ICPTest, MaxCorrespondenceDistanceIgnoresFarSourceOutlier)
 TEST(ICPTest, RejectsTooFewCorrespondencesAfterDistanceFiltering)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
     src_mat.operator()(0, 0) = 0;
@@ -356,7 +356,7 @@ TEST(ICPTest, RejectsTooFewCorrespondencesAfterDistanceFiltering)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(Scalar(0.25));
@@ -368,7 +368,7 @@ TEST(ICPTest, RejectsTooFewCorrespondencesAfterDistanceFiltering)
 TEST(ICPTest, RejectsNonFiniteSourcePointsBeforeAlignment)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
     auto tgt_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
@@ -397,7 +397,7 @@ TEST(ICPTest, RejectsNonFiniteSourcePointsBeforeAlignment)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
 
@@ -416,7 +416,7 @@ TEST(ICPTest, RejectsNonFiniteSourcePointsBeforeAlignment)
 TEST(ICPTest, UsesFiniteTargetNeighborWhenNearestCandidateIsNonFinite)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
     auto tgt_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(8, 3);
@@ -444,7 +444,7 @@ TEST(ICPTest, UsesFiniteTargetNeighborWhenNearestCandidateIsNonFinite)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(5);
@@ -460,7 +460,7 @@ TEST(ICPTest, UsesFiniteTargetNeighborWhenNearestCandidateIsNonFinite)
 TEST(ICPTest, CollectCorrespondencesKeepsFloatDistancesThatOverflowScalarDifference)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     constexpr Scalar base = std::numeric_limits<Scalar>::max() * Scalar(0.75);
     constexpr Scalar spread = Scalar(1e32);
 
@@ -483,13 +483,13 @@ TEST(ICPTest, CollectCorrespondencesKeepsFloatDistancesThatOverflowScalarDiffere
     }
 
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU> tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU> tree;
     tree.setInputCloud(target);
     tree.build();
 
     std::vector<int> corr(4, -1);
     std::vector<int> active_indices;
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     const auto& target_points = static_cast<const Cloud&>(*target).points();
     icp.collectCorrespondences(src_mat, target_points, tree, nullptr, corr, active_indices);
 
@@ -503,7 +503,7 @@ TEST(ICPTest, CollectCorrespondencesKeepsFloatDistancesThatOverflowScalarDiffere
 TEST(ICPTest, AlignReportsUnrepresentableFloatStateInsteadOfProducingNonFiniteTransform)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     constexpr Scalar base = std::numeric_limits<Scalar>::max() * Scalar(0.75);
     constexpr Scalar spread = Scalar(1e32);
 
@@ -528,7 +528,7 @@ TEST(ICPTest, AlignReportsUnrepresentableFloatStateInsteadOfProducingNonFiniteTr
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(1);
@@ -565,7 +565,7 @@ TEST(ICPTest, UpdateResidualMetricsUsesScaledRmsForHugeFiniteResiduals)
 
     std::vector<int> corr{0, 1};
     std::vector<int> active_indices{0, 1};
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.updateResidualMetrics(src_mat, tgt_mat, corr, active_indices, 2);
 
     ASSERT_TRUE(std::isfinite(icp.getFinalRmse()));
@@ -576,7 +576,7 @@ TEST(ICPTest, UpdateResidualMetricsUsesScaledRmsForHugeFiniteResiduals)
 TEST(ICPTest, Multiply4x4RejectsUnrepresentableAccumulatedTransform)
 {
     using Scalar = float;
-    using Icp = plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU>;
+    using Icp = plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU>;
     constexpr Scalar huge = std::numeric_limits<Scalar>::max() * Scalar(0.75);
 
     auto a = Icp::identity4x4();
@@ -604,7 +604,7 @@ TEST(ICPTest, NonCollinearGeometryHandlesHugeFiniteDoubleScale)
     points.operator()(2, 2) = 0;
 
     const std::vector<int> active_indices{0, 1, 2};
-    EXPECT_TRUE((plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU>::
+    EXPECT_TRUE((plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU>::
         hasNonCollinearGeometry(points, active_indices)));
 }
 
@@ -625,7 +625,7 @@ TEST(ICPTest, NonCollinearGeometryHandlesNearDoubleMaxFiniteScale)
     points.operator()(2, 2) = 0;
 
     const std::vector<int> active_indices{0, 1, 2};
-    EXPECT_TRUE((plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU>::
+    EXPECT_TRUE((plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU>::
         hasNonCollinearGeometry(points, active_indices)));
 }
 
@@ -646,7 +646,7 @@ TEST(ICPTest, NonCollinearGeometryNormalizesExtremeLongDoubleScale)
     points.operator()(2, 2) = 0;
 
     const std::vector<int> active_indices{0, 1, 2};
-    EXPECT_TRUE((plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU>::
+    EXPECT_TRUE((plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU>::
         hasNonCollinearGeometry(points, active_indices)));
 }
 
@@ -659,8 +659,8 @@ TEST(ICPTest, GpuRejectsNonFiniteSourcePointsBeforeAlignment)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
     constexpr Scalar infinity = std::numeric_limits<Scalar>::infinity();
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
@@ -689,7 +689,7 @@ TEST(ICPTest, GpuRejectsNonFiniteSourcePointsBeforeAlignment)
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
 
@@ -713,8 +713,8 @@ TEST(ICPTest, GpuIdentityAlignmentMatchesCpuTransformAndMetrics)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto make_points = []()
     {
@@ -737,7 +737,7 @@ TEST(ICPTest, GpuIdentityAlignmentMatchesCpuTransformAndMetrics)
     auto cpu_source = std::make_shared<CpuCloud>(make_points());
     auto cpu_target = std::make_shared<CpuCloud>(make_points());
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> cpu_icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> cpu_icp;
     cpu_icp.setInputSource(cpu_source);
     cpu_icp.setInputTarget(cpu_target);
     cpu_icp.setMaxIterations(5);
@@ -747,7 +747,7 @@ TEST(ICPTest, GpuIdentityAlignmentMatchesCpuTransformAndMetrics)
     auto gpu_source = std::make_shared<GpuCloud>(cpu_source->toGpu());
     auto gpu_target = std::make_shared<GpuCloud>(cpu_target->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::GPU> gpu_icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::GPU> gpu_icp;
     gpu_icp.setInputSource(gpu_source);
     gpu_icp.setInputTarget(gpu_target);
     gpu_icp.setMaxIterations(5);
@@ -773,7 +773,7 @@ TEST(ICPTest, GpuIdentityAlignmentMatchesCpuTransformAndMetrics)
 TEST(ICPTest, RejectsCollinearCorrespondenceGeometry)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
     auto tgt_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
@@ -790,7 +790,7 @@ TEST(ICPTest, RejectsCollinearCorrespondenceGeometry)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
 
@@ -801,7 +801,7 @@ TEST(ICPTest, RejectsCollinearCorrespondenceGeometry)
 TEST(ICPTest, DoesNotConvergeWhenFitnessBelowMinimum)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(10, 3);
     src_mat.operator()(0, 0) = 0;
@@ -836,7 +836,7 @@ TEST(ICPTest, DoesNotConvergeWhenFitnessBelowMinimum)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(3);
@@ -853,7 +853,7 @@ TEST(ICPTest, DoesNotConvergeWhenFitnessBelowMinimum)
 TEST(ICPTest, FinalRmseReflectsResidualAfterLastStep)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
     auto tgt_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
@@ -876,7 +876,7 @@ TEST(ICPTest, FinalRmseReflectsResidualAfterLastStep)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(1);
@@ -895,7 +895,7 @@ TEST(ICPTest, FinalRmseReflectsResidualAfterLastStep)
 TEST(ICPTest, CanDisableFinalMetricComputationForThroughput)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
     auto tgt_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
@@ -918,7 +918,7 @@ TEST(ICPTest, CanDisableFinalMetricComputationForThroughput)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(1);
@@ -945,7 +945,7 @@ TEST(ICPTest, CanDisableFinalMetricComputationForThroughput)
 TEST(ICPTest, ReflectionCorrectionProducesProperRotation)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
     src_mat.operator()(0, 0) = 0;
@@ -976,7 +976,7 @@ TEST(ICPTest, ReflectionCorrectionProducesProperRotation)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(1);
@@ -991,7 +991,7 @@ TEST(ICPTest, ReflectionCorrectionProducesProperRotation)
 TEST(ICPTest, AcceptsSmallScaleNonCollinearGeometry)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     constexpr Scalar s = Scalar(1e-4);
 
     auto src_mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
@@ -1015,7 +1015,7 @@ TEST(ICPTest, AcceptsSmallScaleNonCollinearGeometry)
     auto source = std::make_shared<Cloud>(std::move(src_mat));
     auto target = std::make_shared<Cloud>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
 
@@ -1027,7 +1027,7 @@ TEST(ICPTest, AcceptsSmallScaleNonCollinearGeometry)
 TEST(ICPTest, TrimmedOverlapKeepsLowestDistanceCorrespondences)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto source_points = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(5, 3);
     source_points.operator()(0, 0) = 0.0f;
@@ -1045,7 +1045,7 @@ TEST(ICPTest, TrimmedOverlapKeepsLowestDistanceCorrespondences)
     auto source = std::make_shared<Cloud>(std::move(source_points));
     auto target = std::make_shared<Cloud>(makeTetraPoints<Scalar>());
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaximumIterations(1);
@@ -1063,7 +1063,7 @@ TEST(ICPTest, TrimmedOverlapKeepsLowestDistanceCorrespondences)
 TEST(ICPTest, OneToOneCorrespondencesKeepClosestSourceForDuplicateTarget)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto source_points = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
     source_points.operator()(0, 0) = 0.0f;
@@ -1079,7 +1079,7 @@ TEST(ICPTest, OneToOneCorrespondencesKeepClosestSourceForDuplicateTarget)
     auto source = std::make_shared<Cloud>(std::move(source_points));
     auto target = std::make_shared<Cloud>(makeTetraPoints<Scalar>());
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaximumIterations(1);
@@ -1096,7 +1096,7 @@ TEST(ICPTest, OneToOneCorrespondencesKeepClosestSourceForDuplicateTarget)
 TEST(ICPTest, ReciprocalCorrespondencesDropOneWayMatches)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto source_points = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(4, 3);
     source_points.operator()(0, 0) = 0.0f;
@@ -1112,7 +1112,7 @@ TEST(ICPTest, ReciprocalCorrespondencesDropOneWayMatches)
     auto source = std::make_shared<Cloud>(std::move(source_points));
     auto target = std::make_shared<Cloud>(makeTetraPoints<Scalar>());
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaximumIterations(1);
@@ -1129,7 +1129,7 @@ TEST(ICPTest, ReciprocalCorrespondencesDropOneWayMatches)
 TEST(ICPTest, InitialGuessAllowsSmallCorrespondenceRadius)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto source_points = makeTetraPoints<Scalar>();
     for (plamatrix::Index row = 0; row < source_points.rows(); ++row)
@@ -1142,7 +1142,7 @@ TEST(ICPTest, InitialGuessAllowsSmallCorrespondenceRadius)
     auto guess = identityGuess<Scalar>();
     guess.operator()(0, 3) = -5.0f;
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaximumIterations(1);

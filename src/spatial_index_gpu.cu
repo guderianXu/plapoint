@@ -9,14 +9,14 @@
 #include <stdexcept>
 #include <utility>
 
-#include <plamatrix/internal/ops/grouping.h>
-#include <plamatrix/internal/ops/indexing.h>
-#include <plamatrix/internal/ops/statistics.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/dense/matrix_view.h>
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/ops/reduction.h>
+#include <plamatrix/backend/v1/grouping.h>
+#include <plamatrix/backend/v1/indexing.h>
+#include <plamatrix/backend/v1/statistics.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/matrix_view.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/reduction.h>
 
 namespace plapoint
 {
@@ -31,7 +31,7 @@ constexpr double kInt64CellLimit = 9223372036854775808.0;
 template <typename Scalar>
 struct FiniteStatistics
 {
-    plamatrix::internal::ResidentMatrix<std::uint8_t> rowMask;
+    plamatrix::backend::v1::ResidentMatrix<std::uint8_t> rowMask;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> minimum;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> maximum;
     int validCount;
@@ -47,21 +47,21 @@ struct GroupingHostMetadata
 
 template <typename Scalar>
 FiniteStatistics<Scalar> computeFiniteStatistics(
-    const plamatrix::internal::ResidentMatrix<Scalar>& points,
-    const std::shared_ptr<plamatrix::internal::ExecutionContext>& context,
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& points,
+    const std::shared_ptr<plamatrix::backend::v1::ExecutionContext>& context,
     cudaStream_t stream)
 {
-    plamatrix::internal::ResidentMatrix<std::uint8_t> row_mask(points.rows(), 1, context);
-    plamatrix::internal::ResidentMatrix<Scalar> minimum(1, points.cols(), context);
-    plamatrix::internal::ResidentMatrix<Scalar> maximum(1, points.cols(), context);
-    plamatrix::internal::ResidentMatrix<plamatrix::Index> valid_count(1, 1, context);
-    plamatrix::internal::ReductionWorkspace workspace;
-    plamatrix::internal::finiteColumnBoundsWithMaskAsync(
-        points.template view<plamatrix::internal::Device::GPU>(),
-        row_mask.template view<plamatrix::internal::Device::GPU>(),
-        minimum.template view<plamatrix::internal::Device::GPU>(),
-        maximum.template view<plamatrix::internal::Device::GPU>(),
-        valid_count.template view<plamatrix::internal::Device::GPU>(), workspace, stream);
+    plamatrix::backend::v1::ResidentMatrix<std::uint8_t> row_mask(points.rows(), 1, context);
+    plamatrix::backend::v1::ResidentMatrix<Scalar> minimum(1, points.cols(), context);
+    plamatrix::backend::v1::ResidentMatrix<Scalar> maximum(1, points.cols(), context);
+    plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> valid_count(1, 1, context);
+    plamatrix::backend::v1::ReductionWorkspace workspace;
+    plamatrix::backend::v1::finiteColumnBoundsWithMaskAsync(
+        points.template view<plamatrix::backend::v1::Device::GPU>(),
+        row_mask.template view<plamatrix::backend::v1::Device::GPU>(),
+        minimum.template view<plamatrix::backend::v1::Device::GPU>(),
+        maximum.template view<plamatrix::backend::v1::Device::GPU>(),
+        valid_count.template view<plamatrix::backend::v1::Device::GPU>(), workspace, stream);
 
     workspace.closeAsyncAllocation();
     PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(stream));
@@ -203,7 +203,7 @@ Scalar adaptiveCellSize(
 
 template <typename Scalar>
 void GpuSpatialIndex<Scalar>::build(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     Scalar cell_size,
     cudaStream_t stream)
 {
@@ -212,7 +212,7 @@ void GpuSpatialIndex<Scalar>::build(
 
 template <typename Scalar>
 void GpuSpatialIndex<Scalar>::buildImpl(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     Scalar cell_size,
     bool adaptive_cell_size,
     cudaStream_t stream)
@@ -257,18 +257,18 @@ void GpuSpatialIndex<Scalar>::buildImpl(
 
         if (replacement._finitePointCount != 0)
         {
-            plamatrix::internal::IndexingWorkspace compact_workspace;
-            plamatrix::internal::ResidentMatrix<Scalar> compacted_points(
+            plamatrix::backend::v1::IndexingWorkspace compact_workspace;
+            plamatrix::backend::v1::ResidentMatrix<Scalar> compacted_points(
                 replacement._pointCount, 3, replacement._context);
-            plamatrix::internal::ResidentMatrix<plamatrix::Index> compacted_indices(
+            plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> compacted_indices(
                 replacement._pointCount, 1, replacement._context);
-            plamatrix::internal::ResidentMatrix<plamatrix::Index> compacted_count(1, 1, replacement._context);
-            plamatrix::internal::compactRowsAsync(
-                replacement._points->template view<plamatrix::internal::Device::GPU>().asConst(),
-                statistics.rowMask.template view<plamatrix::internal::Device::GPU>().asConst(),
-                compacted_points.template view<plamatrix::internal::Device::GPU>(),
-                compacted_indices.template view<plamatrix::internal::Device::GPU>(),
-                compacted_count.template view<plamatrix::internal::Device::GPU>(),
+            plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> compacted_count(1, 1, replacement._context);
+            plamatrix::backend::v1::compactRowsAsync(
+                replacement._points->template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+                statistics.rowMask.template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+                compacted_points.template view<plamatrix::backend::v1::Device::GPU>(),
+                compacted_indices.template view<plamatrix::backend::v1::Device::GPU>(),
+                compacted_count.template view<plamatrix::backend::v1::Device::GPU>(),
                 compact_workspace, stream);
             PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(stream));
             compact_workspace.checkStatus("GpuSpatialIndex finite point compaction");
@@ -302,12 +302,12 @@ void GpuSpatialIndex<Scalar>::buildImpl(
 
             const auto matrix_count = static_cast<plamatrix::Index>(replacement._finitePointCount);
             const auto count = static_cast<std::size_t>(matrix_count);
-            plamatrix::internal::ResidentMatrix<Scalar> finite_points(matrix_count, 3, replacement._context);
+            plamatrix::backend::v1::ResidentMatrix<Scalar> finite_points(matrix_count, 3, replacement._context);
             PLAPOINT_CHECK_CUDA(cudaMemcpy2DAsync(
                 finite_points.data(), count * sizeof(Scalar),
                 compacted_points.data(), static_cast<std::size_t>(replacement._pointCount) * sizeof(Scalar),
                 count * sizeof(Scalar), 3, cudaMemcpyDeviceToDevice, stream));
-            plamatrix::internal::ResidentMatrix<std::uint64_t> unsorted_keys(
+            plamatrix::backend::v1::ResidentMatrix<std::uint64_t> unsorted_keys(
                 matrix_count, 1, replacement._context);
             DeviceBuffer<int> key_error(1);
             HostPinnedBuffer<GroupingHostMetadata> host_metadata(1);
@@ -329,13 +329,13 @@ void GpuSpatialIndex<Scalar>::buildImpl(
 
             replacement._sortedCellKeys.emplace(matrix_count, 1, replacement._context);
             replacement._sortedPointIndices.emplace(matrix_count, 1, replacement._context);
-            plamatrix::internal::GroupingWorkspace grouping_workspace;
-            plamatrix::internal::sortByKeyAsync(
-                unsorted_keys.template view<plamatrix::internal::Device::GPU>().asConst(),
-                plamatrix::internal::ConstMatrixView<plamatrix::Index, plamatrix::internal::Device::GPU>(
+            plamatrix::backend::v1::GroupingWorkspace grouping_workspace;
+            plamatrix::backend::v1::sortByKeyAsync(
+                unsorted_keys.template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+                plamatrix::backend::v1::ConstMatrixView<plamatrix::Index, plamatrix::backend::v1::Device::GPU>(
                     compacted_indices.data(), matrix_count, 1, 1, matrix_count),
-                replacement._sortedCellKeys->template view<plamatrix::internal::Device::GPU>(),
-                replacement._sortedPointIndices->template view<plamatrix::internal::Device::GPU>(),
+                replacement._sortedCellKeys->template view<plamatrix::backend::v1::Device::GPU>(),
+                replacement._sortedPointIndices->template view<plamatrix::backend::v1::Device::GPU>(),
                 grouping_workspace,
                 stream);
 
@@ -344,32 +344,32 @@ void GpuSpatialIndex<Scalar>::buildImpl(
             replacement._cellOffsets.emplace(matrix_count, 1, replacement._context);
             PLAPOINT_CHECK_CUDA(cudaMemsetAsync(
                 replacement._cellCounts->data(), 0, count * sizeof(plamatrix::Index), stream));
-            plamatrix::internal::ResidentMatrix<plamatrix::Index> run_count(1, 1, replacement._context);
-            plamatrix::internal::runLengthEncodeAsync(
-                replacement._sortedCellKeys->template view<plamatrix::internal::Device::GPU>().asConst(),
-                replacement._uniqueCellKeys->template view<plamatrix::internal::Device::GPU>(),
-                replacement._cellCounts->template view<plamatrix::internal::Device::GPU>(),
-                run_count.template view<plamatrix::internal::Device::GPU>(),
+            plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> run_count(1, 1, replacement._context);
+            plamatrix::backend::v1::runLengthEncodeAsync(
+                replacement._sortedCellKeys->template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+                replacement._uniqueCellKeys->template view<plamatrix::backend::v1::Device::GPU>(),
+                replacement._cellCounts->template view<plamatrix::backend::v1::Device::GPU>(),
+                run_count.template view<plamatrix::backend::v1::Device::GPU>(),
                 grouping_workspace,
                 stream);
 
-            plamatrix::internal::ResidentMatrix<plamatrix::Index> maximum_count(1, 1, replacement._context);
-            plamatrix::internal::ResidentMatrix<plamatrix::Index> device_segment_offsets(2, 1, replacement._context);
+            plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> maximum_count(1, 1, replacement._context);
+            plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> device_segment_offsets(2, 1, replacement._context);
             PLAPOINT_CHECK_CUDA(cudaMemcpyAsync(
                 device_segment_offsets.data(), metadata->segmentOffsets,
                 sizeof(metadata->segmentOffsets), cudaMemcpyHostToDevice, stream));
-            plamatrix::internal::segmentedReduceAsync(
-                replacement._cellCounts->template view<plamatrix::internal::Device::GPU>().asConst(),
-                device_segment_offsets.template view<plamatrix::internal::Device::GPU>().asConst(),
-                plamatrix::internal::GroupReduction::Maximum,
-                maximum_count.template view<plamatrix::internal::Device::GPU>(),
+            plamatrix::backend::v1::segmentedReduceAsync(
+                replacement._cellCounts->template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+                device_segment_offsets.template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+                plamatrix::backend::v1::GroupReduction::Maximum,
+                maximum_count.template view<plamatrix::backend::v1::Device::GPU>(),
                 grouping_workspace,
                 stream);
 
-            plamatrix::internal::IndexingWorkspace scan_workspace;
-            plamatrix::internal::exclusiveScanAsync(
-                replacement._cellCounts->template view<plamatrix::internal::Device::GPU>().asConst(),
-                replacement._cellOffsets->template view<plamatrix::internal::Device::GPU>(),
+            plamatrix::backend::v1::IndexingWorkspace scan_workspace;
+            plamatrix::backend::v1::exclusiveScanAsync(
+                replacement._cellCounts->template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+                replacement._cellOffsets->template view<plamatrix::backend::v1::Device::GPU>(),
                 scan_workspace, stream);
 
             PLAPOINT_CHECK_CUDA(cudaMemcpyAsync(
@@ -405,20 +405,20 @@ void GpuSpatialIndex<Scalar>::buildImpl(
 
 template <typename Scalar>
 void GpuSpatialIndex<Scalar>::buildAdaptive(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     cudaStream_t stream)
 {
     buildImpl(cloud, Scalar(1), true, stream);
 }
 
 template void GpuSpatialIndex<float>::build(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>&, float, cudaStream_t);
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>&, float, cudaStream_t);
 template void GpuSpatialIndex<double>::build(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>&, double, cudaStream_t);
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>&, double, cudaStream_t);
 template void GpuSpatialIndex<float>::buildAdaptive(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>&, cudaStream_t);
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>&, cudaStream_t);
 template void GpuSpatialIndex<double>::buildAdaptive(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>&, cudaStream_t);
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>&, cudaStream_t);
 
 } // namespace gpu
 } // namespace plapoint

@@ -16,7 +16,7 @@
 #include <plapoint/filters/statistical_outlier_removal.h>
 #include <plapoint/filters/voxel_grid.h>
 #include <plapoint/search/kdtree.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #ifdef PLAPOINT_WITH_CUDA
 #include <plapoint/gpu/cuda_check.h>
@@ -31,7 +31,7 @@ namespace plapoint
 namespace detail
 {
 
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 std::shared_ptr<const plapoint::internal::DeviceCloud<Scalar, Dev>> nonOwningCloudPtr(
     const plapoint::internal::DeviceCloud<Scalar, Dev>& cloud)
 {
@@ -92,10 +92,10 @@ inline void setAutoCpuReport(ProcessingReport* report,
 }
 
 template <typename Scalar>
-class CpuPointSelection final : public Filter<Scalar, plamatrix::internal::Device::CPU>
+class CpuPointSelection final : public Filter<Scalar, plamatrix::backend::v1::Device::CPU>
 {
 public:
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     Cloud select(const Cloud& input,
                  const std::vector<std::uint8_t>& keep_mask,
@@ -129,8 +129,8 @@ protected:
 };
 
 template <typename Scalar>
-plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> selectByKeepMask(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& input,
+plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> selectByKeepMask(
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& input,
     const std::vector<std::uint8_t>& keep_mask,
     std::vector<int>* removed_indices)
 {
@@ -138,7 +138,7 @@ plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> select
     return selection.select(input, keep_mask, removed_indices);
 }
 
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 plapoint::internal::DeviceCloud<Scalar, Dev> voxelDownsampleOnInputDevice(
     const plapoint::internal::DeviceCloud<Scalar, Dev>& input,
     Scalar leaf_x,
@@ -153,7 +153,7 @@ plapoint::internal::DeviceCloud<Scalar, Dev> voxelDownsampleOnInputDevice(
     return output;
 }
 
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 plapoint::internal::DeviceCloud<Scalar, Dev> statisticalOutlierRemovalOnInputDevice(
     const plapoint::internal::DeviceCloud<Scalar, Dev>& input,
     int mean_k,
@@ -168,7 +168,7 @@ plapoint::internal::DeviceCloud<Scalar, Dev> statisticalOutlierRemovalOnInputDev
     const auto indexed_k = input.size() == 0
         ? std::size_t(0)
         : std::min<std::size_t>(static_cast<std::size_t>(mean_k) + 1, input.size());
-    if constexpr (Dev == plamatrix::internal::Device::CPU)
+    if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
     {
         auto tree = std::make_shared<search::internal::DeviceKdTree<Scalar, Dev>>();
         tree->setInputCloud(input_ptr);
@@ -194,7 +194,7 @@ plapoint::internal::DeviceCloud<Scalar, Dev> statisticalOutlierRemovalOnInputDev
     return output;
 }
 
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 plapoint::internal::DeviceCloud<Scalar, Dev> radiusOutlierRemovalOnInputDevice(
     const plapoint::internal::DeviceCloud<Scalar, Dev>& input,
     Scalar radius,

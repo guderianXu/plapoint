@@ -8,8 +8,8 @@
 #include <utility>
 
 #include <plapoint/gpu/cuda_check.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 namespace plapoint
 {
@@ -122,10 +122,10 @@ __global__ void orientNormalsKernel(
 
 template <typename Scalar>
 void smoothNormalsAsync(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const GpuSpatialIndex<Scalar>& index,
     int k,
-    plamatrix::internal::ResidentMatrix<Scalar>& output,
+    plamatrix::backend::v1::ResidentMatrix<Scalar>& output,
     NormalRefinementGpuWorkspace<Scalar>& workspace,
     cudaStream_t stream)
 {
@@ -177,7 +177,7 @@ void smoothNormalsAsync(
 
 template <typename Scalar>
 void orientNormalsTowardViewpointAsync(
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const plamatrix::Matrix<Scalar, 3, 1>& viewpoint,
     cudaStream_t stream)
 {
@@ -206,26 +206,26 @@ void orientNormalsTowardViewpointAsync(
 }
 
 template void smoothNormalsAsync<float>(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>&,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>&,
     const GpuSpatialIndex<float>&,
     int,
-    plamatrix::internal::ResidentMatrix<float>&,
+    plamatrix::backend::v1::ResidentMatrix<float>&,
     NormalRefinementGpuWorkspace<float>&,
     cudaStream_t);
 template void smoothNormalsAsync<double>(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>&,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>&,
     const GpuSpatialIndex<double>&,
     int,
-    plamatrix::internal::ResidentMatrix<double>&,
+    plamatrix::backend::v1::ResidentMatrix<double>&,
     NormalRefinementGpuWorkspace<double>&,
     cudaStream_t);
 
 template void orientNormalsTowardViewpointAsync<float>(
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>&,
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>&,
     const plamatrix::Matrix<float, 3, 1>&,
     cudaStream_t);
 template void orientNormalsTowardViewpointAsync<double>(
-    plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>&,
+    plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>&,
     const plamatrix::Matrix<double, 3, 1>&,
     cudaStream_t);
 

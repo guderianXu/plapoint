@@ -9,10 +9,9 @@
 #include <gtest/gtest.h>
 
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/features/normal_estimation.h>
@@ -320,11 +319,11 @@ TEST(KdTreeGpuTest, BatchKnnDeviceAcceptsPlaMatrixGpuMatrices)
         data_cpu.operator()(i, 2) = Scalar(0);
     }
 
-    auto context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
-    auto queries = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(queries_cpu, context);
-    auto data = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(data_cpu, context);
-    plamatrix::internal::ResidentMatrix<int> indices(2, 2, context);
-    plamatrix::internal::ResidentMatrix<Scalar> dists(2, 2, context);
+    auto context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
+    auto queries = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(queries_cpu, context);
+    auto data = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(data_cpu, context);
+    plamatrix::backend::v1::ResidentMatrix<int> indices(2, 2, context);
+    plamatrix::backend::v1::ResidentMatrix<Scalar> dists(2, 2, context);
 
     plapoint::gpu::batchKnnDevice(queries, data, 2, indices, dists);
 
@@ -342,8 +341,8 @@ TEST(KdTreeGpuTest, BatchKnnOnGpuCloud)
     SKIP_IF_NO_GPU();
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> cpu_pts(100, 3);
     for (int i = 0; i < 100; ++i)
@@ -355,7 +354,7 @@ TEST(KdTreeGpuTest, BatchKnnOnGpuCloud)
     Cloud cpu_cloud(std::move(cpu_pts));
     auto gpu_cloud_ptr = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> tree;
     tree.setInputCloud(gpu_cloud_ptr);
     tree.build();
 
@@ -384,8 +383,8 @@ TEST(KdTreeGpuTest, BatchNearestKSearchHandlesWorkspaceReuseAndGrowth)
     SKIP_IF_NO_GPU();
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> cpu_pts(16, 3);
     for (int i = 0; i < 16; ++i)
@@ -397,7 +396,7 @@ TEST(KdTreeGpuTest, BatchNearestKSearchHandlesWorkspaceReuseAndGrowth)
     Cloud cpu_cloud(std::move(cpu_pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> tree;
     tree.setInputCloud(gpu_cloud);
     tree.build();
 
@@ -430,7 +429,7 @@ TEST(KdTreeGpuTest, BatchNearestKSearchHandlesWorkspaceReuseAndGrowth)
 TEST(KdTreeGpuTest, CpuGpuConsistency)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     int N = 50;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> pts(N, 3);
@@ -443,7 +442,7 @@ TEST(KdTreeGpuTest, CpuGpuConsistency)
     auto cloud = std::make_shared<Cloud>(std::move(pts));
 
     // CPU KdTree
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU> cpu_tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU> cpu_tree;
     cpu_tree.setInputCloud(cloud);
     cpu_tree.build();
 
@@ -466,10 +465,10 @@ TEST(KdTreeGpuTest, CpuGpuConsistency)
     // If GPU is available, GPU results should match CPU
     if (hasCudaDevice())
     {
-        using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+        using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
         auto gpu_cloud_ptr = std::make_shared<GpuCloud>(cloud->toGpu());
 
-        plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> gpu_tree;
+        plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> gpu_tree;
         gpu_tree.setInputCloud(gpu_cloud_ptr);
         gpu_tree.build();
 
@@ -656,8 +655,8 @@ TEST(KdTreeGpuTest, BatchNearestKSearchClampsKToPointCount)
     SKIP_IF_NO_GPU();
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> cpu_pts(3, 3);
     cpu_pts.operator()(0, 0) = 0;
@@ -672,7 +671,7 @@ TEST(KdTreeGpuTest, BatchNearestKSearchClampsKToPointCount)
     Cloud cpu_cloud(std::move(cpu_pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> tree;
     tree.setInputCloud(gpu_cloud);
     tree.build();
 
@@ -693,8 +692,8 @@ TEST(KdTreeGpuTest, BatchNearestKSearchFallsBackWhenClampedKExceedsCudaLimit)
     SKIP_IF_NO_GPU();
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     constexpr int N = 40;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> cpu_pts(N, 3);
@@ -707,7 +706,7 @@ TEST(KdTreeGpuTest, BatchNearestKSearchFallsBackWhenClampedKExceedsCudaLimit)
     Cloud cpu_cloud(std::move(cpu_pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> tree;
     tree.setInputCloud(gpu_cloud);
     tree.build();
 
@@ -732,8 +731,8 @@ TEST(KdTreeGpuTest, BatchNearestKSearchLaunchesCudaPathForThirtyTwoNeighbors)
     SKIP_IF_NO_GPU();
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     constexpr int N = 32;
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> cpu_pts(N, 3);
@@ -746,7 +745,7 @@ TEST(KdTreeGpuTest, BatchNearestKSearchLaunchesCudaPathForThirtyTwoNeighbors)
     Cloud cpu_cloud(std::move(cpu_pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> tree;
     tree.setInputCloud(gpu_cloud);
     tree.build();
 
@@ -767,8 +766,8 @@ TEST(KdTreeGpuTest, BatchNearestKSearchDropsInvalidInfiniteDistances)
     SKIP_IF_NO_GPU();
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
     constexpr Scalar infinity = std::numeric_limits<Scalar>::infinity();
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> cpu_pts(2, 3);
@@ -781,7 +780,7 @@ TEST(KdTreeGpuTest, BatchNearestKSearchDropsInvalidInfiniteDistances)
     Cloud cpu_cloud(std::move(cpu_pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> tree;
     tree.setInputCloud(gpu_cloud);
     tree.build();
 
@@ -801,8 +800,8 @@ TEST(KdTreeGpuTest, BatchNearestKSearchKeepsExtremeButFiniteDistance)
     SKIP_IF_NO_GPU();
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
     constexpr Scalar max_value = std::numeric_limits<Scalar>::max();
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> cpu_pts(1, 3);
@@ -812,7 +811,7 @@ TEST(KdTreeGpuTest, BatchNearestKSearchKeepsExtremeButFiniteDistance)
     Cloud cpu_cloud(std::move(cpu_pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> tree;
     tree.setInputCloud(gpu_cloud);
     tree.build();
 
@@ -833,8 +832,8 @@ TEST(KdTreeGpuTest, BatchNearestKSearchKeepsFiniteNeighborWhenAnotherDistanceIsN
     SKIP_IF_NO_GPU();
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> cpu_pts(2, 3);
     cpu_pts.operator()(0, 0) = 0;
@@ -846,7 +845,7 @@ TEST(KdTreeGpuTest, BatchNearestKSearchKeepsFiniteNeighborWhenAnotherDistanceIsN
     Cloud cpu_cloud(std::move(cpu_pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> tree;
     tree.setInputCloud(gpu_cloud);
     tree.build();
 
@@ -867,8 +866,8 @@ TEST(KdTreeGpuTest, BatchNearestKSearchFallbackDropsInvalidInfiniteDistances)
     SKIP_IF_NO_GPU();
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
     constexpr Scalar infinity = std::numeric_limits<Scalar>::infinity();
     constexpr int N = 40;
 
@@ -882,7 +881,7 @@ TEST(KdTreeGpuTest, BatchNearestKSearchFallbackDropsInvalidInfiniteDistances)
     Cloud cpu_cloud(std::move(cpu_pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> tree;
     tree.setInputCloud(gpu_cloud);
     tree.build();
 
@@ -902,8 +901,8 @@ TEST(KdTreeGpuTest, BatchNearestKSearchMatchesCpuForDuplicateDistanceTies)
     SKIP_IF_NO_GPU();
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> cpu_pts(4, 3);
     cpu_pts.operator()(0, 0) = 0;
@@ -918,12 +917,12 @@ TEST(KdTreeGpuTest, BatchNearestKSearchMatchesCpuForDuplicateDistanceTies)
     cpu_pts.operator()(3, 0) = 5; cpu_pts.operator()(3, 1) = 0; cpu_pts.operator()(3, 2) = 0;
     auto cpu_cloud = std::make_shared<Cloud>(std::move(cpu_pts));
 
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU> cpu_tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU> cpu_tree;
     cpu_tree.setInputCloud(cpu_cloud);
     cpu_tree.build();
 
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU> gpu_tree;
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU> gpu_tree;
     gpu_tree.setInputCloud(gpu_cloud);
     gpu_tree.build();
 

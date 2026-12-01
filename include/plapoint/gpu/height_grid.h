@@ -13,8 +13,8 @@
 #include <plapoint/gpu/cuda_check.h>
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/mesh/height_grid.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 namespace plapoint
 {
@@ -86,11 +86,11 @@ struct GpuHeightGrid
     Scalar minY = Scalar(0);
     Scalar stepX = Scalar(1);
     Scalar stepY = Scalar(1);
-    std::optional<plamatrix::internal::ResidentMatrix<Scalar>> heights;
-    std::optional<plamatrix::internal::ResidentMatrix<Scalar>> weights;
-    std::optional<plamatrix::internal::ResidentMatrix<std::uint8_t>> valid;
-    std::optional<plamatrix::internal::ResidentMatrix<std::uint8_t>> colors;
-    std::optional<plamatrix::internal::ResidentMatrix<std::uint16_t>> fillPass;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<Scalar>> heights;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<Scalar>> weights;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<std::uint8_t>> valid;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<std::uint8_t>> colors;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<std::uint16_t>> fillPass;
 
     std::size_t cellCount() const noexcept
     {
@@ -119,7 +119,7 @@ struct GpuHeightGrid
 
 private:
     friend struct GpuHeightGridAccess;
-    std::optional<plamatrix::internal::ResidentMatrix<int>> _status;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<int>> _status;
     mutable cudaStream_t _pendingStream = nullptr;
     mutable bool _hasPendingWork = false;
 };
@@ -183,7 +183,7 @@ private:
     friend struct HeightGridGpuWorkspaceAccess;
     template <typename OtherScalar>
     friend GpuHeightGrid<OtherScalar> buildHeightGridDeviceAsync(
-        const plapoint::internal::DeviceCloud<OtherScalar, plamatrix::internal::Device::GPU>&,
+        const plapoint::internal::DeviceCloud<OtherScalar, plamatrix::backend::v1::Device::GPU>&,
         const mesh::HeightGridOptions<OtherScalar>&,
         HeightGridGpuWorkspace<OtherScalar>&,
         cudaStream_t);
@@ -252,7 +252,7 @@ private:
 /// buildHeightGrid() when bounds must be computed automatically.
 template <typename Scalar>
 GpuHeightGrid<Scalar> buildHeightGridDeviceAsync(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const mesh::HeightGridOptions<Scalar>& options,
     HeightGridGpuWorkspace<Scalar>& workspace,
     cudaStream_t stream = nullptr);
@@ -274,14 +274,14 @@ mesh::HeightGrid<Scalar> downloadHeightGrid(
 /// Build a CPU-readable height grid from a GPU-resident point cloud.
 /// Automatic bounds are resolved synchronously before device aggregation.
 mesh::HeightGrid<float> buildHeightGrid(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>& cloud,
     const mesh::HeightGridOptions<float>& options = mesh::HeightGridOptions<float>{},
     cudaStream_t stream = 0);
 
 /// Build a CPU-readable height grid from a GPU-resident point cloud.
 /// Automatic bounds are resolved synchronously before device aggregation.
 mesh::HeightGrid<double> buildHeightGrid(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>& cloud,
     const mesh::HeightGridOptions<double>& options = mesh::HeightGridOptions<double>{},
     cudaStream_t stream = 0);
 
@@ -295,26 +295,26 @@ void fillHoles(mesh::HeightGrid<double>& grid, int max_passes = 8);
 /// The current mesh implementation preserves colors by transferring the GPU source cloud back to CPU.
 GeometryCloud<float> heightGridToMesh(
     const mesh::HeightGrid<float>& grid,
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>& source_cloud,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>& source_cloud,
     const mesh::HeightGridOptions<float>& options = mesh::HeightGridOptions<float>{});
 
 /// Convert a height grid to a CPU mesh while preserving CPU-supported source attributes.
 /// The current mesh implementation preserves colors by transferring the GPU source cloud back to CPU.
 GeometryCloud<double> heightGridToMesh(
     const mesh::HeightGrid<double>& grid,
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>& source_cloud,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>& source_cloud,
     const mesh::HeightGridOptions<double>& options = mesh::HeightGridOptions<double>{});
 
 /// Convenience path: build and fill a device grid, then download once and emit a CPU mesh.
 GeometryCloud<float> heightGridToMesh(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>& source_cloud,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>& source_cloud,
     const mesh::HeightGridOptions<float>& options = mesh::HeightGridOptions<float>{},
     int fill_passes = 8,
     cudaStream_t stream = 0);
 
 /// Convenience path: build and fill a device grid, then download once and emit a CPU mesh.
 GeometryCloud<double> heightGridToMesh(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>& source_cloud,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>& source_cloud,
     const mesh::HeightGridOptions<double>& options = mesh::HeightGridOptions<double>{},
     int fill_passes = 8,
     cudaStream_t stream = 0);

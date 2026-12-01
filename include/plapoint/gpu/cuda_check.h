@@ -3,7 +3,7 @@
 #ifdef PLAPOINT_WITH_CUDA
 
 #include <cuda_runtime.h>
-#include <plamatrix/internal/core/error_check.h>
+#include <plamatrix/backend/v1/cuda.h>
 
 #include <cstddef>
 #include <limits>
@@ -11,7 +11,7 @@
 #include <string>
 #include <utility>
 
-#define PLAPOINT_CHECK_CUDA(call) PLAMATRIX_CHECK_CUDA(call)
+#define PLAPOINT_CHECK_CUDA(call) plamatrix::backend::v1::cuda::cudaCheck((call), __FILE__, __LINE__, #call)
 
 namespace plapoint {
 namespace gpu {

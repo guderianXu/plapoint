@@ -11,8 +11,8 @@
 #include <cuda_runtime.h>
 
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/features/normal_estimation.h>
@@ -25,10 +25,10 @@ namespace
 {
 
 template <typename Scalar>
-using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
 template <typename Scalar>
-using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
 template <typename Scalar, typename Coordinate>
 CpuCloud<Scalar> makeGridCloud(Coordinate coordinate)
@@ -54,7 +54,7 @@ plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>
 estimateDirect(const GpuCloud<Scalar>& cloud,
                plapoint::gpu::GpuSpatialIndex<Scalar>& index,
                plapoint::gpu::NormalEstimationGpuWorkspace<Scalar>& workspace,
-               plamatrix::internal::ResidentMatrix<Scalar>& normals,
+               plamatrix::backend::v1::ResidentMatrix<Scalar>& normals,
                cudaStream_t stream)
 {
     plapoint::gpu::estimateNormalsAsync(cloud, index, 9, normals, workspace, stream);
@@ -87,7 +87,7 @@ TYPED_TEST(NormalEstimationGpuTest, PlaneAndRotatedPlaneHaveDeterministicNormals
     plapoint::gpu::GpuSpatialIndex<Scalar> index;
     index.build(plane_gpu, Scalar(1));
     plapoint::gpu::NormalEstimationGpuWorkspace<Scalar> workspace;
-    plamatrix::internal::ResidentMatrix<Scalar> normals(25, 3, plane_gpu.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<Scalar> normals(25, 3, plane_gpu.executionContext());
 
     const auto plane_normals = estimateDirect(
         plane_gpu, index, workspace, normals, nullptr);
@@ -104,7 +104,7 @@ TYPED_TEST(NormalEstimationGpuTest, PlaneAndRotatedPlaneHaveDeterministicNormals
     });
     auto rotated_gpu = rotated_cpu.toGpu();
     index.build(rotated_gpu, Scalar(1));
-    plamatrix::internal::ResidentMatrix<Scalar> rotated_output(25, 3, rotated_gpu.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<Scalar> rotated_output(25, 3, rotated_gpu.executionContext());
     const auto rotated_normals = estimateDirect(
         rotated_gpu, index, workspace, rotated_output, nullptr);
     const Scalar inverse_sqrt_two = Scalar(1) / std::sqrt(Scalar(2));
@@ -154,7 +154,7 @@ TYPED_TEST(NormalEstimationGpuTest, InvalidAndDegenerateNeighborhoodsProduceZero
     plapoint::gpu::GpuSpatialIndex<Scalar> index;
     index.build(gpu_cloud, Scalar(1));
     plapoint::gpu::NormalEstimationGpuWorkspace<Scalar> workspace;
-    plamatrix::internal::ResidentMatrix<Scalar> normals(6, 3, gpu_cloud.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<Scalar> normals(6, 3, gpu_cloud.executionContext());
 
     plapoint::gpu::estimateNormalsAsync(
         gpu_cloud, index, 5, normals, workspace, nullptr);
@@ -185,7 +185,7 @@ TEST(NormalEstimationGpuTest, FloatCovarianceOverflowProducesZeroNormalsWithoutE
     plapoint::gpu::GpuSpatialIndex<float> index;
     index.buildAdaptive(gpu_cloud);
     plapoint::gpu::NormalEstimationGpuWorkspace<float> workspace;
-    plamatrix::internal::ResidentMatrix<float> normals(25, 3, gpu_cloud.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<float> normals(25, 3, gpu_cloud.executionContext());
 
     plapoint::gpu::estimateNormalsAsync(
         gpu_cloud, index, 9, normals, workspace, nullptr);
@@ -216,10 +216,10 @@ TEST(NormalEstimationGpuTest, RepeatedHighLevelComputeHandlesDegenerateLineCloud
     }
     auto gpu_cloud = std::make_shared<GpuCloud<float>>(cpu_cloud->toGpu());
     auto tree = std::make_shared<
-        plapoint::search::internal::DeviceKdTree<float, plamatrix::internal::Device::GPU>>();
+        plapoint::search::internal::DeviceKdTree<float, plamatrix::backend::v1::Device::GPU>>();
     tree->setInputCloud(gpu_cloud);
     tree->build();
-    plapoint::MatrixNormalEstimation<float, plamatrix::internal::Device::GPU> estimator;
+    plapoint::MatrixNormalEstimation<float, plamatrix::backend::v1::Device::GPU> estimator;
     estimator.setInputCloud(gpu_cloud);
     estimator.setSearchMethod(tree);
     estimator.setKSearch(8);
@@ -243,7 +243,7 @@ TEST(NormalEstimationGpuTest, EmptyCloudBindsWorkspaceBeforeAnyLaunch)
     plapoint::gpu::GpuSpatialIndex<float> index;
     index.buildAdaptive(gpu_cloud);
     plapoint::gpu::NormalEstimationGpuWorkspace<float> workspace;
-    plamatrix::internal::ResidentMatrix<float> normals(0, 3, gpu_cloud.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<float> normals(0, 3, gpu_cloud.executionContext());
     cudaStream_t first_stream = nullptr;
     cudaStream_t second_stream = nullptr;
     PLAPOINT_CHECK_CUDA(cudaStreamCreateWithFlags(&first_stream, cudaStreamNonBlocking));
@@ -279,7 +279,7 @@ TYPED_TEST(NormalEstimationGpuTest, ReusesOutputAndWorkspaceOnNonDefaultStream)
     plapoint::gpu::GpuSpatialIndex<Scalar> index;
     index.build(gpu_cloud, Scalar(1));
     plapoint::gpu::NormalEstimationGpuWorkspace<Scalar> workspace;
-    plamatrix::internal::ResidentMatrix<Scalar> normals(25, 3, gpu_cloud.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<Scalar> normals(25, 3, gpu_cloud.executionContext());
     cudaStream_t stream = nullptr;
     PLAPOINT_CHECK_CUDA(cudaStreamCreateWithFlags(&stream, cudaStreamNonBlocking));
 
@@ -314,10 +314,10 @@ TYPED_TEST(NormalEstimationGpuTest, MatchesCpuNormalsByAngleOnCurvedSurface)
     auto cpu_cloud = std::make_shared<CpuCloud<Scalar>>(std::move(cpu_value));
     auto gpu_cloud = cpu_cloud->toGpu();
     auto cpu_tree = std::make_shared<
-        plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+        plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     cpu_tree->setInputCloud(cpu_cloud);
     cpu_tree->build();
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> cpu_estimator;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> cpu_estimator;
     cpu_estimator.setInputCloud(cpu_cloud);
     cpu_estimator.setSearchMethod(cpu_tree);
     cpu_estimator.setKSearch(9);
@@ -326,7 +326,7 @@ TYPED_TEST(NormalEstimationGpuTest, MatchesCpuNormalsByAngleOnCurvedSurface)
     plapoint::gpu::GpuSpatialIndex<Scalar> index;
     index.build(gpu_cloud, Scalar(1));
     plapoint::gpu::NormalEstimationGpuWorkspace<Scalar> workspace;
-    plamatrix::internal::ResidentMatrix<Scalar> gpu_normals(25, 3, gpu_cloud.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<Scalar> gpu_normals(25, 3, gpu_cloud.executionContext());
     const auto direct_normals = estimateDirect(
         gpu_cloud, index, workspace, gpu_normals, nullptr);
     for (plamatrix::Index row = 0; row < cpu_normals.rows(); ++row)

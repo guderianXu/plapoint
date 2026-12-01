@@ -19,10 +19,10 @@
 #include <thrust/transform.h>
 #include <thrust/transform_reduce.h>
 
-#include <plamatrix/internal/dense/matrix_view.h>
-#include <plamatrix/internal/ops/grouping.h>
-#include <plamatrix/internal/ops/indexing.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/matrix_view.h>
+#include <plamatrix/backend/v1/grouping.h>
+#include <plamatrix/backend/v1/indexing.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <plapoint/gpu/cuda_check.h>
 #include <plapoint/gpu/icp.h>
@@ -85,7 +85,7 @@ namespace plapoint
                 int has_valid_point;
             };
 
-            using IcpGridCellKey = plamatrix::internal::Int32Key3;
+            using IcpGridCellKey = plamatrix::backend::v1::Int32Key3;
 
             struct IcpGridCellBounds
             {
@@ -7528,7 +7528,7 @@ int buildTargetSpatialGridCellsWithPlaMatrix(const IcpGridCellKey* d_sorted_keys
                                              plamatrix::Index* d_cell_counts,
                                              plamatrix::Index* d_cell_starts,
                                              plamatrix::Index* d_cell_count,
-                                             plamatrix::internal::GroupingWorkspace& grouping_workspace,
+                                             plamatrix::backend::v1::GroupingWorkspace& grouping_workspace,
                                              cudaStream_t stream)
 {
     if (target_count <= 0)
@@ -7545,21 +7545,21 @@ int buildTargetSpatialGridCellsWithPlaMatrix(const IcpGridCellKey* d_sorted_keys
     PLAPOINT_CHECK_CUDA(
         cudaMemsetAsync(d_cell_counts, 0, static_cast<std::size_t>(target_count) * sizeof(plamatrix::Index), stream));
     const auto sorted_keys =
-        plamatrix::internal::makeColumnMajorView<IcpGridCellKey, plamatrix::internal::Device::GPU>(d_sorted_keys, matrix_count, 1);
+        plamatrix::backend::v1::makeColumnMajorView<IcpGridCellKey, plamatrix::backend::v1::Device::GPU>(d_sorted_keys, matrix_count, 1);
     auto unique_keys =
-        plamatrix::internal::makeColumnMajorView<IcpGridCellKey, plamatrix::internal::Device::GPU>(d_unique_keys, matrix_count, 1);
+        plamatrix::backend::v1::makeColumnMajorView<IcpGridCellKey, plamatrix::backend::v1::Device::GPU>(d_unique_keys, matrix_count, 1);
     auto cell_counts =
-        plamatrix::internal::makeColumnMajorView<plamatrix::Index, plamatrix::internal::Device::GPU>(d_cell_counts, matrix_count, 1);
+        plamatrix::backend::v1::makeColumnMajorView<plamatrix::Index, plamatrix::backend::v1::Device::GPU>(d_cell_counts, matrix_count, 1);
     auto cell_starts =
-        plamatrix::internal::makeColumnMajorView<plamatrix::Index, plamatrix::internal::Device::GPU>(d_cell_starts, matrix_count, 1);
-    auto run_count = plamatrix::internal::makeColumnMajorView<plamatrix::Index, plamatrix::internal::Device::GPU>(d_cell_count, 1, 1);
-    plamatrix::internal::runLengthEncodeAsync(sorted_keys, unique_keys, cell_counts, run_count, grouping_workspace, stream);
+        plamatrix::backend::v1::makeColumnMajorView<plamatrix::Index, plamatrix::backend::v1::Device::GPU>(d_cell_starts, matrix_count, 1);
+    auto run_count = plamatrix::backend::v1::makeColumnMajorView<plamatrix::Index, plamatrix::backend::v1::Device::GPU>(d_cell_count, 1, 1);
+    plamatrix::backend::v1::runLengthEncodeAsync(sorted_keys, unique_keys, cell_counts, run_count, grouping_workspace, stream);
 #ifdef PLAPOINT_ENABLE_TESTING
     g_icp_target_spatial_grid_run_length_encode_count.fetch_add(1, std::memory_order_relaxed);
 #endif
 
-    plamatrix::internal::IndexingWorkspace scan_workspace;
-    plamatrix::internal::exclusiveScanAsync(plamatrix::internal::ConstMatrixView<plamatrix::Index, plamatrix::internal::Device::GPU>(cell_counts),
+    plamatrix::backend::v1::IndexingWorkspace scan_workspace;
+    plamatrix::backend::v1::exclusiveScanAsync(plamatrix::backend::v1::ConstMatrixView<plamatrix::Index, plamatrix::backend::v1::Device::GPU>(cell_counts),
                                   cell_starts,
                                   scan_workspace,
                                   stream);
@@ -7672,16 +7672,16 @@ IcpTargetSpatialGrid prepareTargetSpatialGrid(const Scalar* d_target_points,
 #endif
     PLAPOINT_CHECK_CUDA(cudaGetLastError());
     const auto matrix_count = static_cast<plamatrix::Index>(target_count);
-    const auto keys = plamatrix::internal::makeColumnMajorView<IcpGridCellKey, plamatrix::internal::Device::GPU>(
+    const auto keys = plamatrix::backend::v1::makeColumnMajorView<IcpGridCellKey, plamatrix::backend::v1::Device::GPU>(
         static_cast<const IcpGridCellKey*>(d_keys), matrix_count, 1);
-    const auto source_indices = plamatrix::internal::makeColumnMajorView<std::int32_t, plamatrix::internal::Device::GPU>(
+    const auto source_indices = plamatrix::backend::v1::makeColumnMajorView<std::int32_t, plamatrix::backend::v1::Device::GPU>(
         static_cast<const std::int32_t*>(d_sorted_offsets), matrix_count, 1);
     auto sorted_keys =
-        plamatrix::internal::makeColumnMajorView<IcpGridCellKey, plamatrix::internal::Device::GPU>(d_sorted_keys, matrix_count, 1);
+        plamatrix::backend::v1::makeColumnMajorView<IcpGridCellKey, plamatrix::backend::v1::Device::GPU>(d_sorted_keys, matrix_count, 1);
     auto sorted_indices =
-        plamatrix::internal::makeColumnMajorView<std::int32_t, plamatrix::internal::Device::GPU>(d_indices, matrix_count, 1);
-    plamatrix::internal::GroupingWorkspace grouping_workspace;
-    plamatrix::internal::sortByKeyAsync(keys, source_indices, sorted_keys, sorted_indices, grouping_workspace, stream);
+        plamatrix::backend::v1::makeColumnMajorView<std::int32_t, plamatrix::backend::v1::Device::GPU>(d_indices, matrix_count, 1);
+    plamatrix::backend::v1::GroupingWorkspace grouping_workspace;
+    plamatrix::backend::v1::sortByKeyAsync(keys, source_indices, sorted_keys, sorted_indices, grouping_workspace, stream);
     // Once the stable sort consumes the identity indices, reuse that buffer for the inverse
     // target-index-to-sorted-offset map gathered below.
     const int gather_block_size = kIcpStatsBlockSize;

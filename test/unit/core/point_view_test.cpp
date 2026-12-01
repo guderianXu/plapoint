@@ -1,11 +1,11 @@
 #include <gtest/gtest.h>
 #include <plapoint/core/point_cloud.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 TEST(PointViewTest, AccessXYZ)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     cloud.points().operator()(0, 0) = 1.0f;
     cloud.points().operator()(0, 1) = 2.0f;
     cloud.points().operator()(0, 2) = 3.0f;
@@ -18,7 +18,7 @@ TEST(PointViewTest, AccessXYZ)
 
 TEST(PointViewTest, AccessColors)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::Matrix<uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(3, 3);
     colors.operator()(0, 0) = 10;
     colors.operator()(0, 1) = 20;
@@ -33,7 +33,7 @@ TEST(PointViewTest, AccessColors)
 
 TEST(PointViewTest, AccessIntensity)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::Matrix<std::uint16_t, plamatrix::Dynamic, plamatrix::Dynamic> intensities(3, 1);
     intensities.operator()(0, 0) = 42;
     cloud.setIntensities(std::move(intensities));
@@ -44,7 +44,7 @@ TEST(PointViewTest, AccessIntensity)
 
 TEST(PointViewTest, AccessNormals)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::MatrixXf normals(3, 3);
     normals.operator()(0, 0) = 0.0f;
     normals.operator()(0, 1) = 0.0f;
@@ -59,7 +59,7 @@ TEST(PointViewTest, AccessNormals)
 
 TEST(PointViewTest, AccessTextureCoords)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::MatrixXf tex(3, 2);
     tex.operator()(0, 0) = 0.25f;
     tex.operator()(0, 1) = 0.75f;
@@ -72,7 +72,7 @@ TEST(PointViewTest, AccessTextureCoords)
 
 TEST(PointViewTest, AccessNamedScalarFields)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(2);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(2);
     plamatrix::MatrixXf fields(2, 1);
     fields.operator()(0, 0) = 0.25f;
     fields.operator()(1, 0) = 0.75f;
@@ -84,7 +84,7 @@ TEST(PointViewTest, AccessNamedScalarFields)
 
 TEST(PointViewTest, RejectsFaceIndexedTextureCoords)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
 
     plamatrix::MatrixXf tex(4, 2);
     tex.operator()(0, 0) = 0.0f;
@@ -116,7 +116,7 @@ TEST(PointViewTest, RejectsFaceIndexedTextureCoords)
 
 TEST(PointViewTest, AccessPointTextureCoordsWhenFaceTextureIndicesAreIdentity)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
 
     plamatrix::MatrixXf tex(3, 2);
     tex.operator()(0, 0) = 0.0f;
@@ -146,13 +146,13 @@ TEST(PointViewTest, AccessPointTextureCoordsWhenFaceTextureIndicesAreIdentity)
 
 TEST(PointViewTest, RejectsOutOfRangeIndex)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(1);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(1);
     EXPECT_THROW((void)cloud[1], std::out_of_range);
 }
 
 TEST(PointViewTest, RejectsMissingOptionalAttributes)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(1);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(1);
     auto pt = cloud[0];
 
     EXPECT_THROW((void)pt.r(), std::runtime_error);

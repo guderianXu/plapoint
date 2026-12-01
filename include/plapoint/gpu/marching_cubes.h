@@ -7,10 +7,10 @@
 
 #include <cuda_runtime.h>
 
-#include <plamatrix/internal/ops/indexing.h>
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
+#include <plamatrix/backend/v1/indexing.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/execution.h>
 
 #include <plapoint/core/point_cloud.h>
 
@@ -46,11 +46,11 @@ public:
 private:
     friend struct marching_cubes_detail::WorkspaceAccess;
 
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<plamatrix::Index>> _triangleCounts;
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<plamatrix::Index>> _triangleOffsets;
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<int>> _status;
-    std::shared_ptr<plamatrix::internal::ExecutionContext> _context;
-    plamatrix::internal::IndexingWorkspace _scanWorkspace;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>> _triangleCounts;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>> _triangleOffsets;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<int>> _status;
+    std::shared_ptr<plamatrix::backend::v1::ExecutionContext> _context;
+    plamatrix::backend::v1::IndexingWorkspace _scanWorkspace;
     plamatrix::Index _capacityCubes = 0;
     cudaStream_t _stream = nullptr;
     bool _hasStream = false;
@@ -60,8 +60,8 @@ private:
 /// nx, ny, and nz are cube counts; field must be ((nx+1)*(ny+1)*(nz+1)) x 1
 /// in x-fastest, then y, then z sample order. The call synchronizes stream before returning.
 template <typename Scalar>
-plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> marchingCubes(
-    const plamatrix::internal::ResidentMatrix<Scalar>& field,
+plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU> marchingCubes(
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& field,
     int nx,
     int ny,
     int nz,

@@ -9,7 +9,7 @@
 #include <stdexcept>
 
 #include <plapoint/gpu/detail/distance_key.cuh>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 namespace plapoint
 {
@@ -366,7 +366,7 @@ __global__ void indexedKnnKernel(
 
 template <typename Scalar>
 GpuKnnSearchResult<Scalar> GpuSpatialIndex<Scalar>::knnSearchAsync(
-    const plamatrix::internal::ResidentMatrix<Scalar>& queries,
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& queries,
     int k,
     GpuSpatialQueryWorkspace<Scalar>& workspace,
     cudaStream_t stream) const
@@ -387,8 +387,8 @@ GpuKnnSearchResult<Scalar> GpuSpatialIndex<Scalar>::knnSearchAsync(
     auto& distance_keys = workspace.distanceKeys(queries.rows(), k, _context);
     auto& distance_exponents = workspace.distanceExponents(queries.rows(), k, _context);
     GpuKnnSearchResult<Scalar> result{
-        plamatrix::internal::ResidentMatrix<plamatrix::Index>(queries.rows(), k, _context),
-        plamatrix::internal::ResidentMatrix<Scalar>(queries.rows(), k, _context)};
+        plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>(queries.rows(), k, _context),
+        plamatrix::backend::v1::ResidentMatrix<Scalar>(queries.rows(), k, _context)};
     if (queries.rows() != 0)
     {
         const KnnGridView<Scalar> grid{
@@ -407,10 +407,10 @@ GpuKnnSearchResult<Scalar> GpuSpatialIndex<Scalar>::knnSearchAsync(
 }
 
 template GpuKnnSearchResult<float> GpuSpatialIndex<float>::knnSearchAsync(
-    const plamatrix::internal::ResidentMatrix<float>&,
+    const plamatrix::backend::v1::ResidentMatrix<float>&,
     int, GpuSpatialQueryWorkspace<float>&, cudaStream_t) const;
 template GpuKnnSearchResult<double> GpuSpatialIndex<double>::knnSearchAsync(
-    const plamatrix::internal::ResidentMatrix<double>&,
+    const plamatrix::backend::v1::ResidentMatrix<double>&,
     int, GpuSpatialQueryWorkspace<double>&, cudaStream_t) const;
 
 } // namespace gpu

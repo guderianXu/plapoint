@@ -13,8 +13,7 @@
 #endif
 
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/ops/point_cloud.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/core/point_cloud_bridge.h>
@@ -29,7 +28,7 @@ namespace plapoint
 {
 
 /// Radius-based outlier filter that keeps points with enough neighbors in a fixed radius.
-template <typename Scalar, plamatrix::internal::Device Dev = plamatrix::internal::Device::CPU,
+template <typename Scalar, plamatrix::backend::v1::Device Dev = plamatrix::backend::v1::Device::CPU,
           typename Enable = void>
 class RadiusOutlierRemoval : public Filter<Scalar, Dev>
 {
@@ -69,7 +68,7 @@ public:
         {
             throw std::runtime_error("Filter: input cloud not set");
         }
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
 #ifdef PLAPOINT_WITH_CUDA
             auto keep_mask = gpu::radiusOutlierRemovalKeepMaskDevice(
@@ -105,7 +104,7 @@ public:
 protected:
     void applyFilter(PointCloudType& output) override
     {
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
 #ifdef PLAPOINT_WITH_CUDA
             auto keep_mask = gpu::radiusOutlierRemovalKeepMaskDevice(
@@ -292,7 +291,7 @@ private:
 } // namespace detail
 
 template <typename PointT>
-class RadiusOutlierRemoval<PointT, plamatrix::internal::Device::CPU,
+class RadiusOutlierRemoval<PointT, plamatrix::backend::v1::Device::CPU,
                            std::enable_if_t<!std::is_arithmetic_v<PointT>>>
     : public detail::PointRadiusOutlierAdapter<PointT, RadiusOutlierRemoval<PointT>>
 {

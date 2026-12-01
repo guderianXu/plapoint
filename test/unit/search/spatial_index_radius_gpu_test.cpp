@@ -13,8 +13,8 @@
 #include <cuda_runtime.h>
 
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/gpu/cuda_check.h>
@@ -26,10 +26,10 @@ namespace
     template <typename Scalar> using CpuMatrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     template <typename Scalar>
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>
     makeCloud(const std::vector<Scalar>& row_major_points)
     {
-        plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> cloud(row_major_points.size() / 3);
+        plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> cloud(row_major_points.size() / 3);
         auto& points = cloud.points();
         for (std::size_t row = 0; row < row_major_points.size() / 3; ++row)
         {
@@ -121,7 +121,7 @@ namespace
         {
             auto queries_cpu = makeQueries<Scalar>(query_count);
             auto queries_gpu =
-                plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(queries_cpu, cloud.executionContext());
+                plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(queries_cpu, cloud.executionContext());
             auto counts_gpu = index.radiusCountAsync(queries_gpu, Scalar(0.8), 7, workspace, nullptr);
             PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(nullptr));
             const auto counts_cpu = counts_gpu.toHostMatrix();
@@ -149,7 +149,7 @@ namespace
         queries_cpu.setConstant(Scalar(0));
         queries_cpu(1, 0) = Scalar(10);
         queries_cpu(2, 0) = nan;
-        auto queries_gpu = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(queries_cpu, cloud.executionContext());
+        auto queries_gpu = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(queries_cpu, cloud.executionContext());
         plapoint::gpu::GpuSpatialIndex<Scalar> index;
         index.build(cloud, Scalar(1));
         plapoint::gpu::GpuSpatialQueryWorkspace<Scalar> workspace;
@@ -190,7 +190,7 @@ namespace
             {Scalar(0), Scalar(0), Scalar(0), Scalar(0), Scalar(0), Scalar(0), Scalar(2), Scalar(0), Scalar(0)});
         CpuMatrix<Scalar> queries_cpu(1, 3);
         queries_cpu.setConstant(Scalar(0));
-        auto queries_gpu = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(queries_cpu, cloud.executionContext());
+        auto queries_gpu = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(queries_cpu, cloud.executionContext());
         plapoint::gpu::GpuSpatialIndex<Scalar> index;
         index.build(cloud, Scalar(1));
         cudaStream_t stream = nullptr;
@@ -228,7 +228,7 @@ namespace
         auto cloud = makeCloud<Scalar>({Scalar(0.3), Scalar(0), Scalar(0), Scalar(-0.3), Scalar(0), Scalar(0)});
         CpuMatrix<Scalar> queries_cpu(1, 3);
         queries_cpu.setConstant(Scalar(0));
-        auto queries_gpu = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(queries_cpu, cloud.executionContext());
+        auto queries_gpu = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(queries_cpu, cloud.executionContext());
         plapoint::gpu::GpuSpatialIndex<Scalar> index;
         index.build(cloud, Scalar(0.25));
         plapoint::gpu::GpuSpatialQueryWorkspace<Scalar> workspace;
@@ -252,7 +252,7 @@ namespace
         auto cloud = makeCloud<double>({0.8 * maximum, 0.8 * maximum, 0.0});
         CpuMatrix<double> queries_cpu(1, 3);
         queries_cpu.setConstant(0.0);
-        auto queries_gpu = plamatrix::internal::ResidentMatrix<double>::copyFrom(queries_cpu, cloud.executionContext());
+        auto queries_gpu = plamatrix::backend::v1::ResidentMatrix<double>::copyFrom(queries_cpu, cloud.executionContext());
         plapoint::gpu::GpuSpatialIndex<double> index;
         index.build(cloud, maximum);
         plapoint::gpu::GpuSpatialQueryWorkspace<double> workspace;
@@ -283,7 +283,7 @@ namespace
         }
         CpuMatrix<Scalar> queries_cpu(1, 3);
         queries_cpu.setConstant(Scalar(0));
-        auto queries_gpu = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(queries_cpu, index.executionContext());
+        auto queries_gpu = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(queries_cpu, index.executionContext());
         plapoint::gpu::GpuSpatialQueryWorkspace<Scalar> workspace;
 
         auto result = index.radiusSearchAsync(queries_gpu, Scalar(0), 1, workspace, nullptr);

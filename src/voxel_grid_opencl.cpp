@@ -10,7 +10,7 @@
 #include <stdexcept>
 #include <type_traits>
 #include <vector>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 namespace plapoint
 {
@@ -52,11 +52,11 @@ Attribute roundedAttribute(long double value)
 
 template <typename Scalar>
 void setAveragedAttributes(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& input,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& input,
     const std::vector<int>& sorted_indices,
     const std::vector<int>& offsets,
     const std::vector<int>& counts,
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& output)
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& output)
 {
     const bool have_normals = input.hasNormals();
     const bool have_colors = input.hasColors();
@@ -177,8 +177,8 @@ void setAveragedAttributes(
 }
 
 template <typename Scalar>
-plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> voxelDownsampleImpl(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& input,
+plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> voxelDownsampleImpl(
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& input,
     Scalar leaf_x,
     Scalar leaf_y,
     Scalar leaf_z)
@@ -194,7 +194,7 @@ plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> voxelD
     }
     if (input.size() == 0)
     {
-        plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> output(0);
+        plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> output(0);
         const std::vector<int> empty;
         setAveragedAttributes(input, empty, empty, empty, output);
         return output;
@@ -285,18 +285,18 @@ plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> voxelD
     if (!input.hasNormals() && !input.hasColors() && !input.hasIntensities()
         && !input.hasScalarFields())
     {
-        return plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>(std::move(output_points));
+        return plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>(std::move(output_points));
     }
 
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> output(std::move(output_points));
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> output(std::move(output_points));
     setAveragedAttributes(input, sorted_indices, offsets, counts, output);
     return output;
 }
 
 } // namespace
 
-plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> voxelDownsample(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>& input,
+plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> voxelDownsample(
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>& input,
     float leaf_x,
     float leaf_y,
     float leaf_z)
@@ -304,8 +304,8 @@ plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> voxelDo
     return voxelDownsampleImpl(input, leaf_x, leaf_y, leaf_z);
 }
 
-plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU> voxelDownsample(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>& input,
+plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU> voxelDownsample(
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>& input,
     double leaf_x,
     double leaf_y,
     double leaf_z)

@@ -6,10 +6,9 @@
 #include <plapoint/gpu/icp.h>
 #endif
 #include <plapoint/search/kdtree.h>
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/ops/point_cloud.h>
-#include <plamatrix/internal/ops/small_matrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/small_matrix.h>
+#include <plamatrix/backend/v1/device.h>
 #include <array>
 #include <algorithm>
 #include <cmath>
@@ -22,7 +21,7 @@
 
 namespace plapoint {
 
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 class MatrixIterativeClosestPoint
 {
 public:
@@ -34,7 +33,7 @@ public:
     void setInputTarget(const std::shared_ptr<const PointCloudType>& cloud)
     {
 #ifdef PLAPOINT_WITH_CUDA
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
             const bool same_target = _target == cloud;
             _target = cloud;
@@ -182,8 +181,8 @@ public:
 
     /// Preallocate reusable GPU ICP workspaces for the current source, target, and iteration settings.
     /// This moves allocation cost out of the first align() call without building target-grid contents.
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     reserveGpuWorkspace()
     {
         if (!_source)
@@ -226,8 +225,8 @@ public:
     /// Build the reusable finite-radius target spatial index before the first align() call.
     /// Returns false when the configured radius or target size selects a different search path.
     /// The target must not have an outstanding legacy mutable points() alias.
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     prepareGpuTargetSpatialIndex()
     {
         if (!_target)
@@ -307,7 +306,7 @@ private:
         if (_source->size() == 0) throw std::invalid_argument("ICP: source cloud must not be empty");
         if (_target->size() == 0) throw std::invalid_argument("ICP: target cloud must not be empty");
 
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
 #ifndef PLAPOINT_WITH_CUDA
             throw std::runtime_error("PlaPoint was built without CUDA support");
@@ -449,7 +448,7 @@ private:
             std::array<Scalar, 9> u{};
             std::array<Scalar, 3> singular_values{};
             std::array<Scalar, 9> vt{};
-            plamatrix::internal::svd3x3(h, &u, &singular_values, &vt);
+            plamatrix::backend::v1::svd3x3(h, &u, &singular_values, &vt);
             const auto U = [&u](int row, int column)
             {
                 return u[static_cast<std::size_t>(row * 3 + column)];
@@ -578,14 +577,14 @@ private:
         {
             auto aligned = transformPoints(_final_T, src);
             validateFinitePointMatrix(aligned, "ICP: aligned output contains non-finite point");
-            if constexpr (Dev == plamatrix::internal::Device::CPU)
+            if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
             {
                 *output = PointCloudType(std::move(aligned));
             }
             else
             {
                 *output =
-                    PointCloudType(plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(aligned, _source->executionContext()),
+                    PointCloudType(plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(aligned, _source->executionContext()),
                                    _source->executionContext());
             }
         }
@@ -596,7 +595,7 @@ public:
     const plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>& getFinalTransformation() const
     {
 #ifdef PLAPOINT_WITH_CUDA
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
             if (!_final_T_cpu_valid)
             {
@@ -615,8 +614,8 @@ public:
 #ifdef PLAPOINT_WITH_CUDA
     /// Return the final 4x4 source-to-target transform on GPU after GPU align().
     /// Throws if align() has not populated a GPU final transform.
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, const plamatrix::internal::ResidentMatrix<Scalar>&>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, const plamatrix::backend::v1::ResidentMatrix<Scalar>&>
     getFinalTransformationDevice() const
     {
         if (!_final_T_gpu_valid || !_gpu_T_acc)
@@ -647,16 +646,16 @@ private:
                _rotation_eps > Scalar(0);
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     alignGpuViaCpu(PointCloudType* output,
                    const plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>* initial_guess)
     {
-        using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+        using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
         auto cpu_source = std::make_shared<CpuCloud>(_source->toCpu());
         auto cpu_target = std::make_shared<CpuCloud>(_target->toCpu());
 
-        MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> cpu_icp;
+        MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> cpu_icp;
         cpu_icp.setInputSource(cpu_source);
         cpu_icp.setInputTarget(cpu_target);
         cpu_icp.setMaxIterations(_max_iter);
@@ -697,13 +696,13 @@ private:
         _final_rmse = cpu_icp.getFinalRmse();
         _final_T = copyCpuMatrix(cpu_icp.getFinalTransformation());
         _final_T_cpu_valid = true;
-        _gpu_T_acc = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(
-            plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(_final_T, _source->executionContext()));
+        _gpu_T_acc = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(
+            plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(_final_T, _source->executionContext()));
         _final_T_gpu_valid = true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     alignGpu(PointCloudType* output)
     {
         const int source_count = checkedInt(_source->size(), "ICP: source point count exceeds int range");
@@ -1610,8 +1609,8 @@ private:
         }
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuSingleStepFinalMetrics(
         PointCloudType* output,
         int source_count,
@@ -1775,8 +1774,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuSmallTargetTwoStepTransformOnly(
         PointCloudType* output,
         int source_count,
@@ -1852,8 +1851,8 @@ private:
             output_aliases_target);
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuTwoStepTransformOnly(
         PointCloudType* output,
         int source_count,
@@ -1929,8 +1928,8 @@ private:
             output_aliases_target);
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     finishGpuTwoStepTransformOnlyAlignment(
         const gpu::IcpTwoStepAlignmentResult<Scalar>& two_step_result,
         PointCloudType* output,
@@ -2036,8 +2035,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuThreeStepTransformOnly(
         PointCloudType* output,
         int source_count,
@@ -2191,8 +2190,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuBatchedTransformOnly(
         PointCloudType* output,
         int source_count,
@@ -2429,8 +2428,8 @@ private:
         return false;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuTwoStepFinalMetrics(
         PointCloudType* output,
         int source_count,
@@ -2687,8 +2686,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuThreeStepFinalMetrics(
         PointCloudType* output,
         int source_count,
@@ -2875,8 +2874,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuFourStepFinalMetrics(
         PointCloudType* output,
         int source_count,
@@ -3113,8 +3112,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuFiveStepFinalMetrics(
         PointCloudType* output,
         int source_count,
@@ -3393,8 +3392,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuSixStepFinalMetrics(
         PointCloudType* output,
         int source_count,
@@ -3723,8 +3722,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuSevenStepFinalMetrics(
         PointCloudType* output,
         int source_count,
@@ -4006,8 +4005,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuSmallTargetSingleStepTerminal(
         PointCloudType* output,
         int source_count,
@@ -4152,8 +4151,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryAlignGpuSmallTargetTwoStepTerminal(
         PointCloudType* output,
         int source_count,
@@ -4320,8 +4319,8 @@ private:
         }
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     finishGpuSingleStepTerminalMetrics(
         const gpu::IcpAlignmentStepResult<Scalar>& step,
         int source_count,
@@ -4385,8 +4384,8 @@ private:
             output_aliases_target);
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     writeGpuFinalTransformOutputIfRequested(
         PointCloudType* output,
         int source_count,
@@ -4467,8 +4466,8 @@ private:
         return output_address == _target.get();
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     canReuseGpuOutputPointBuffer(const PointCloudType& output, int point_count) const
     {
         const auto& output_points = output.points();
@@ -4485,20 +4484,20 @@ private:
                output.textureImageFile().empty();
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, Scalar*>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, Scalar*>
     prepareGpuOutputPointBuffer(PointCloudType& output, int point_count)
     {
         if (!canReuseGpuOutputPointBuffer(output, point_count))
         {
-            plamatrix::internal::ResidentMatrix<Scalar> points(point_count, 3, _source->executionContext());
+            plamatrix::backend::v1::ResidentMatrix<Scalar> points(point_count, 3, _source->executionContext());
             output = PointCloudType(std::move(points), _source->executionContext());
         }
         return output.pointsForInternalWrite().data();
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     gpuFinalMetricsCanUseCachedTargetSpatialGridSnapshot(
         const Scalar* target_points,
         int target_count) const
@@ -4513,8 +4512,8 @@ private:
                _gpu_stats_workspace.targetSpatialGridCellCount() > 0;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     gpuOutputAlreadyContainsCurrentPoints(
         const PointCloudType& output,
         int point_count,
@@ -4524,8 +4523,8 @@ private:
                output.points().data() == current_points;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryReuseGpuSameBufferIdentityResult(
         PointCloudType* output,
         int source_count,
@@ -4549,8 +4548,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryReuseGpuExactIdentityResult(
         PointCloudType* output,
         int source_count,
@@ -4576,8 +4575,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     tryReuseGpuFullCoverageTransformResult(
         PointCloudType* output,
         int source_count,
@@ -4609,8 +4608,8 @@ private:
         return true;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     canCacheGpuSameBufferIdentityResult(
         int source_count,
         const Scalar* source_points,
@@ -4623,8 +4622,8 @@ private:
                source_points == target_points;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     canCacheGpuExactIdentityResult(
         int source_count,
         int target_count,
@@ -4670,8 +4669,8 @@ private:
         }
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     canCacheGpuFullCoverageTransformResult(
         int source_count,
         int target_count,
@@ -4705,8 +4704,8 @@ private:
                std::isfinite(_final_rmse);
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     gpuSameBufferIdentityResultCacheMatches(int source_count, const Scalar* source_points) const
     {
         return _source->pointCachesReusable() &&
@@ -4718,8 +4717,8 @@ private:
                _gpu_T_acc != nullptr;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     gpuExactIdentityResultCacheMatches(
         int source_count,
         int target_count,
@@ -4739,8 +4738,8 @@ private:
                _gpu_T_acc != nullptr;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     gpuFullCoverageTransformResultCacheMatches(
         int source_count,
         int target_count,
@@ -4773,8 +4772,8 @@ private:
                _gpu_T_acc != nullptr;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     markGpuSameBufferIdentityResultCache(int source_count, const Scalar* source_points)
     {
         _gpu_same_buffer_identity_result_cache_cloud = _source.get();
@@ -4783,8 +4782,8 @@ private:
         _gpu_same_buffer_identity_result_cache_point_count = source_count;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     markGpuExactIdentityResultCache(
         int source_count,
         int target_count,
@@ -4801,8 +4800,8 @@ private:
         _gpu_exact_identity_result_cache_target_count = target_count;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     markGpuFullCoverageTransformResultCache(
         int source_count,
         int target_count,
@@ -4881,8 +4880,8 @@ private:
         invalidateGpuFullCoverageTransformOutputCache();
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     writeGpuIdentitySourceOutput(
         PointCloudType& output,
         int source_count,
@@ -4919,8 +4918,8 @@ private:
         markGpuIdentityOutputCache(output, source_count, source_points);
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     writeGpuFullCoverageTransformOutput(
         PointCloudType& output,
         int source_count,
@@ -4961,8 +4960,8 @@ private:
         }
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     gpuOutputAlreadyContainsIdentitySource(
         const PointCloudType& output,
         int point_count,
@@ -4979,8 +4978,8 @@ private:
                _gpu_identity_output_cache_output_points_version == output.pointsVersion();
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     markGpuIdentityOutputCache(
         const PointCloudType& output,
         int point_count,
@@ -4994,8 +4993,8 @@ private:
         _gpu_identity_output_cache_point_count = point_count;
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, bool>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, bool>
     gpuFullCoverageTransformOutputCacheMatches(
         const PointCloudType& output,
         int point_count,
@@ -5020,8 +5019,8 @@ private:
                gpuFullCoverageTransformResultCacheMatches(point_count, target_count, source_points, target_points);
     }
 
-    template <plamatrix::internal::Device D = Dev>
-    std::enable_if_t<D == plamatrix::internal::Device::GPU, void>
+    template <plamatrix::backend::v1::Device D = Dev>
+    std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, void>
     markGpuFullCoverageTransformOutputCache(
         const PointCloudType& output,
         int point_count,
@@ -5064,19 +5063,19 @@ private:
         _gpu_identity_output_cache_point_count = 0;
     }
 
-    void reserveGpuPointBuffer(int point_count, std::unique_ptr<plamatrix::internal::ResidentMatrix<Scalar>>& buffer)
+    void reserveGpuPointBuffer(int point_count, std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<Scalar>>& buffer)
     {
 #ifdef PLAPOINT_ENABLE_TESTING
         ++_gpu_point_scratch_reserve_check_count;
 #endif
         if (!buffer || buffer->rows() != point_count || buffer->cols() != 3)
         {
-            buffer = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(point_count, 3, _source->executionContext());
+            buffer = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(point_count, 3, _source->executionContext());
         }
     }
 
     void reserveGpuPointScratchBuffer(int point_count,
-                                      std::unique_ptr<plamatrix::internal::ResidentMatrix<Scalar>>& buffer,
+                                      std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<Scalar>>& buffer,
                                       int& reserved_point_capacity)
     {
         if (!buffer ||
@@ -5103,7 +5102,7 @@ private:
 #ifdef PLAPOINT_ENABLE_TESTING
         ++_gpu_step_transform_reserve_check_count;
 #endif
-        _gpu_T_step = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(4, 4, _source->executionContext());
+        _gpu_T_step = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(4, 4, _source->executionContext());
     }
 
     bool gpuAlignmentStepWorkspaceReservationMatches(int source_count) const
@@ -5179,7 +5178,7 @@ private:
 #ifdef PLAPOINT_ENABLE_TESTING
         ++_gpu_accumulated_transform_reserve_check_count;
 #endif
-        _gpu_T_acc = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(4, 4, _source->executionContext());
+        _gpu_T_acc = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(4, 4, _source->executionContext());
     }
 
     void reserveGpuNextTransformBuffer()
@@ -5191,7 +5190,7 @@ private:
 #ifdef PLAPOINT_ENABLE_TESTING
         ++_gpu_next_transform_reserve_check_count;
 #endif
-        _gpu_next_T_acc = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(4, 4, _source->executionContext());
+        _gpu_next_T_acc = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(4, 4, _source->executionContext());
     }
 
     template <typename GpuStats>
@@ -5509,14 +5508,14 @@ private:
         }
 
         auto source_points_copy = copyCpuMatrix(source_points);
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             source_cloud = std::make_shared<PointCloudType>(std::move(source_points_copy));
         }
         else
         {
             source_cloud = std::make_shared<PointCloudType>(
-                plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(source_points_copy, _source->executionContext()),
+                plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(source_points_copy, _source->executionContext()),
                 _source->executionContext());
         }
         source_tree = std::make_shared<search::internal::DeviceKdTree<Scalar, Dev>>();
@@ -5689,11 +5688,11 @@ private:
     gpu::IcpCorrespondenceStatsWorkspace _gpu_stats_workspace;
     gpu::IcpCorrespondenceStatsWorkspace _gpu_terminal_stats_workspace;
     gpu::IcpCorrespondenceStatsWorkspace _gpu_final_stats_workspace;
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<Scalar>> _gpu_T_acc;
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<Scalar>> _gpu_next_T_acc;
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<Scalar>> _gpu_T_step;
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<Scalar>> _gpu_points_a;
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<Scalar>> _gpu_points_b;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<Scalar>> _gpu_T_acc;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<Scalar>> _gpu_next_T_acc;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<Scalar>> _gpu_T_step;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<Scalar>> _gpu_points_a;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<Scalar>> _gpu_points_b;
     int _gpu_points_a_point_capacity = 0;
     int _gpu_points_b_point_capacity = 0;
     int _gpu_alignment_step_workspace_source_capacity = 0;

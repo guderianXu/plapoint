@@ -12,8 +12,8 @@
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/core/cloud_algorithm.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 #ifdef PLAPOINT_WITH_CUDA
 #include <plapoint/gpu/filter_compaction.h>
 #endif
@@ -22,7 +22,7 @@ namespace plapoint
 {
 
 /// Base class for point-cloud filters with shared input validation and attribute-copy helpers.
-template <typename Scalar, plamatrix::internal::Device Dev = plamatrix::internal::Device::CPU, typename Enable = void>
+template <typename Scalar, plamatrix::backend::v1::Device Dev = plamatrix::backend::v1::Device::CPU, typename Enable = void>
 class Filter
 {
 public:
@@ -68,24 +68,24 @@ protected:
 
     PointCloudType makeOutputCloud(plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>&& points) const
     {
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             return PointCloudType(std::move(points));
         }
         else
         {
             const auto context = _input->executionContext();
-            auto resident = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(points, *context);
+            auto resident = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(points, *context);
             return PointCloudType(std::move(resident), context);
         }
     }
 
     template <typename Value>
-    static plamatrix::internal::ResidentMatrix<Value>
+    static plamatrix::backend::v1::ResidentMatrix<Value>
     uploadMatrix(const plamatrix::Matrix<Value, plamatrix::Dynamic, plamatrix::Dynamic>& values,
                  const PointCloudType& output)
     {
-        return plamatrix::internal::ResidentMatrix<Value>::copyFrom(values, *output.executionContext());
+        return plamatrix::backend::v1::ResidentMatrix<Value>::copyFrom(values, *output.executionContext());
     }
 
     /// Copy normals for selected indices from input to output cloud.
@@ -95,7 +95,7 @@ protected:
             return;
         int n = static_cast<int>(indices.size());
         plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> nrm(n, 3);
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             for (int i = 0; i < n; ++i)
             {
@@ -117,7 +117,7 @@ protected:
             }
         }
 
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             output.setNormals(std::move(nrm));
         }
@@ -134,7 +134,7 @@ protected:
             return;
         int n = static_cast<int>(indices.size());
         plamatrix::Matrix<std::uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(n, 3);
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             auto* input_colors = _input->colors();
             for (int i = 0; i < n; ++i)
@@ -157,7 +157,7 @@ protected:
             }
         }
 
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             output.setColors(std::move(colors));
         }
@@ -174,7 +174,7 @@ protected:
             return;
         int n = static_cast<int>(indices.size());
         plamatrix::Matrix<std::uint16_t, plamatrix::Dynamic, plamatrix::Dynamic> intensities(n, 1);
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             auto* input_intensities = _input->intensities();
             for (int i = 0; i < n; ++i)
@@ -193,7 +193,7 @@ protected:
             }
         }
 
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             output.setIntensities(std::move(intensities));
         }
@@ -211,7 +211,7 @@ protected:
         int n = static_cast<int>(indices.size());
         plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> scalar_fields(
             n, static_cast<plamatrix::Index>(_input->scalarFieldNames().size()));
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             auto* input_scalar_fields = _input->scalarFields();
             for (int i = 0; i < n; ++i)
@@ -236,7 +236,7 @@ protected:
             }
         }
 
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             output.setScalarFields(_input->scalarFieldNames(), std::move(scalar_fields));
         }
@@ -257,7 +257,7 @@ protected:
         }
         plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> texture_coords(
             static_cast<plamatrix::Index>(indices.size()), 2);
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             const auto* source = _input->textureCoords();
             for (std::size_t i = 0; i < indices.size(); ++i)
@@ -277,7 +277,7 @@ protected:
                 texture_coords(static_cast<plamatrix::Index>(i), 1) = source(src, 1);
             }
         }
-        if constexpr (Dev == plamatrix::internal::Device::CPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
         {
             output.setTextureCoords(std::move(texture_coords));
         }
@@ -302,7 +302,7 @@ protected:
     /// Build an output cloud from selected source point indices and copy point-wise attributes.
     void copyPointsAndAttributesForIndices(const std::vector<int>& indices, PointCloudType& output) const
     {
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
 #ifdef PLAPOINT_WITH_CUDA
             output = gpu::gatherPointCloudByIndices(*_input, indices);
@@ -363,7 +363,7 @@ protected:
 
 /// Polymorphic base for filters operating on point records.
 template <typename PointT>
-class Filter<PointT, plamatrix::internal::Device::CPU, std::enable_if_t<!std::is_arithmetic_v<PointT>>>
+class Filter<PointT, plamatrix::backend::v1::Device::CPU, std::enable_if_t<!std::is_arithmetic_v<PointT>>>
     : public PCLBase<PointT>
 {
 public:

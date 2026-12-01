@@ -14,11 +14,10 @@
 
 #include <Eigen/Core>
 #include <Eigen/Geometry>
-#include <plamatrix/internal/core/execution_context.h>
+#include <plamatrix/backend/v1/execution.h>
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/device.h>
 #include <plapoint/core/exceptions.h>
 #include <plapoint/core/header.h>
 #include <plapoint/core/point_types.h>
@@ -53,7 +52,7 @@ namespace plapoint
         }
     } // namespace gpu
 
-    template <typename Scalar, plamatrix::internal::Device Dev> class MatrixIterativeClosestPoint;
+    template <typename Scalar, plamatrix::backend::v1::Device Dev> class MatrixIterativeClosestPoint;
 
     template <typename PointT> class PointCloud;
 
@@ -62,22 +61,22 @@ namespace plapoint
 
         /// Internal Nx3 matrix cloud with optional attributes and CPU/GPU transfer helpers.
         template <typename Scalar,
-                  plamatrix::internal::Device Dev = plamatrix::internal::Device::CPU,
+                  plamatrix::backend::v1::Device Dev = plamatrix::backend::v1::Device::CPU,
                   typename Enable = void>
         class DeviceCloud
         {
-            template <typename, plamatrix::internal::Device, typename> friend class DeviceCloud;
-            template <typename, plamatrix::internal::Device> friend class ::plapoint::MatrixIterativeClosestPoint;
+            template <typename, plamatrix::backend::v1::Device, typename> friend class DeviceCloud;
+            template <typename, plamatrix::backend::v1::Device> friend class ::plapoint::MatrixIterativeClosestPoint;
             friend struct ::plapoint::gpu::marching_cubes_detail::PointCloudAccess;
 
         public:
-            using MatrixType = std::conditional_t<Dev == plamatrix::internal::Device::CPU,
+            using MatrixType = std::conditional_t<Dev == plamatrix::backend::v1::Device::CPU,
                                                   plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>,
-                                                  plamatrix::internal::ResidentMatrix<Scalar>>;
+                                                  plamatrix::backend::v1::ResidentMatrix<Scalar>>;
             template <typename Value>
-            using AttributeMatrix = std::conditional_t<Dev == plamatrix::internal::Device::CPU,
+            using AttributeMatrix = std::conditional_t<Dev == plamatrix::backend::v1::Device::CPU,
                                                        plamatrix::Matrix<Value, plamatrix::Dynamic, plamatrix::Dynamic>,
-                                                       plamatrix::internal::ResidentMatrix<Value>>;
+                                                       plamatrix::backend::v1::ResidentMatrix<Value>>;
 
             /// Scoped mutable access to point positions. The cloud must outlive the editor and
             /// remain at the same address while the editor is alive.
@@ -293,8 +292,8 @@ namespace plapoint
             }
 
             /// Construct from an Nx3 matrix, throwing if the matrix does not have three columns.
-            template <plamatrix::internal::Device D = Dev,
-                      std::enable_if_t<D == plamatrix::internal::Device::CPU, int> = 0>
+            template <plamatrix::backend::v1::Device D = Dev,
+                      std::enable_if_t<D == plamatrix::backend::v1::Device::CPU, int> = 0>
             explicit DeviceCloud(MatrixType&& pts) : _context(), _points(std::move(pts))
             {
                 if (_points.cols() != 3)
@@ -304,12 +303,12 @@ namespace plapoint
             }
 
             /// Adopt a resident point matrix and keep its execution context alive.
-            template <plamatrix::internal::Device D = Dev,
-                      std::enable_if_t<D == plamatrix::internal::Device::GPU, int> = 0>
-            DeviceCloud(MatrixType&& pts, std::shared_ptr<plamatrix::internal::ExecutionContext> context)
+            template <plamatrix::backend::v1::Device D = Dev,
+                      std::enable_if_t<D == plamatrix::backend::v1::Device::GPU, int> = 0>
+            DeviceCloud(MatrixType&& pts, std::shared_ptr<plamatrix::backend::v1::ExecutionContext> context)
                 : _context(std::move(context)), _points(std::move(pts))
             {
-                if (!_context || _context->backend() != plamatrix::internal::Backend::Cuda || _points.cols() != 3)
+                if (!_context || _context->backend() != plamatrix::backend::v1::Backend::Cuda || _points.cols() != 3)
                 {
                     throw std::invalid_argument("DeviceCloud requires a CUDA execution context and Nx3 points");
                 }
@@ -360,7 +359,7 @@ namespace plapoint
                 return _points;
             }
 
-            const std::shared_ptr<plamatrix::internal::ExecutionContext>& executionContext() const noexcept
+            const std::shared_ptr<plamatrix::backend::v1::ExecutionContext>& executionContext() const noexcept
             {
                 return _context;
             }
@@ -449,7 +448,7 @@ namespace plapoint
             /// Return a CPU-readable view of points. GPU clouds cache while no mutable alias has escaped.
             const plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>& pointsCpu() const
             {
-                if constexpr (Dev == plamatrix::internal::Device::CPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
                 {
                     return _points;
                 }
@@ -469,60 +468,60 @@ namespace plapoint
                 }
             }
 
-            template <plamatrix::internal::Device D = Dev>
-            std::enable_if_t<D == plamatrix::internal::Device::CPU,
-                             DeviceCloud<Scalar, plamatrix::internal::Device::GPU>>
-            toGpu(std::shared_ptr<plamatrix::internal::ExecutionContext> context = {}) const
+            template <plamatrix::backend::v1::Device D = Dev>
+            std::enable_if_t<D == plamatrix::backend::v1::Device::CPU,
+                             DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>>
+            toGpu(std::shared_ptr<plamatrix::backend::v1::ExecutionContext> context = {}) const
             {
                 validateStructure();
                 if (!context)
                 {
                     context =
-                        plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+                        plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
                 }
-                if (context->backend() != plamatrix::internal::Backend::Cuda)
+                if (context->backend() != plamatrix::backend::v1::Backend::Cuda)
                 {
                     throw std::invalid_argument("DeviceCloud GPU transfer requires a CUDA execution context");
                 }
-                auto points = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(_points, context);
-                DeviceCloud<Scalar, plamatrix::internal::Device::GPU> result(std::move(points), context);
+                auto points = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(_points, context);
+                DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU> result(std::move(points), context);
                 if (_normals)
-                    result._normals = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(
-                        plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(*_normals, context));
+                    result._normals = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(
+                        plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(*_normals, context));
                 if (_colors)
-                    result._colors = std::make_unique<plamatrix::internal::ResidentMatrix<uint8_t>>(
-                        plamatrix::internal::ResidentMatrix<uint8_t>::copyFrom(*_colors, context));
+                    result._colors = std::make_unique<plamatrix::backend::v1::ResidentMatrix<uint8_t>>(
+                        plamatrix::backend::v1::ResidentMatrix<uint8_t>::copyFrom(*_colors, context));
                 if (_intensities)
-                    result._intensities = std::make_unique<plamatrix::internal::ResidentMatrix<std::uint16_t>>(
-                        plamatrix::internal::ResidentMatrix<std::uint16_t>::copyFrom(*_intensities, context));
+                    result._intensities = std::make_unique<plamatrix::backend::v1::ResidentMatrix<std::uint16_t>>(
+                        plamatrix::backend::v1::ResidentMatrix<std::uint16_t>::copyFrom(*_intensities, context));
                 if (_scalarFields)
                 {
-                    result._scalarFields = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(
-                        plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(*_scalarFields, context));
+                    result._scalarFields = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(
+                        plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(*_scalarFields, context));
                     result._scalarFieldNames = _scalarFieldNames;
                 }
                 if (_textureCoords)
-                    result._textureCoords = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(
-                        plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(*_textureCoords, context));
+                    result._textureCoords = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(
+                        plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(*_textureCoords, context));
                 if (_faces)
-                    result._faces = std::make_unique<plamatrix::internal::ResidentMatrix<int>>(
-                        plamatrix::internal::ResidentMatrix<int>::copyFrom(*_faces, context));
+                    result._faces = std::make_unique<plamatrix::backend::v1::ResidentMatrix<int>>(
+                        plamatrix::backend::v1::ResidentMatrix<int>::copyFrom(*_faces, context));
                 if (_faceTextureIndices)
-                    result._faceTextureIndices = std::make_unique<plamatrix::internal::ResidentMatrix<int>>(
-                        plamatrix::internal::ResidentMatrix<int>::copyFrom(*_faceTextureIndices, context));
+                    result._faceTextureIndices = std::make_unique<plamatrix::backend::v1::ResidentMatrix<int>>(
+                        plamatrix::backend::v1::ResidentMatrix<int>::copyFrom(*_faceTextureIndices, context));
                 result.setMaterialLibraryFile(_materialLibraryFile);
                 result.setTextureImageFile(_textureImageFile);
                 result.validateStructure();
                 return result;
             }
 
-            template <plamatrix::internal::Device D = Dev>
-            std::enable_if_t<D == plamatrix::internal::Device::GPU,
-                             DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>
+            template <plamatrix::backend::v1::Device D = Dev>
+            std::enable_if_t<D == plamatrix::backend::v1::Device::GPU,
+                             DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>
             toCpu() const
             {
                 validateStructure();
-                DeviceCloud<Scalar, plamatrix::internal::Device::CPU> result(_points.toHostMatrix());
+                DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> result(_points.toHostMatrix());
                 if (_normals)
                     result._normals =
                         std::make_unique<plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>>(
@@ -847,11 +846,11 @@ namespace plapoint
             }
 
         private:
-            static std::shared_ptr<plamatrix::internal::ExecutionContext> makeDefaultContext()
+            static std::shared_ptr<plamatrix::backend::v1::ExecutionContext> makeDefaultContext()
             {
-                if constexpr (Dev == plamatrix::internal::Device::GPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
                 {
-                    return plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+                    return plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
                 }
                 return {};
             }
@@ -860,9 +859,9 @@ namespace plapoint
             static AttributeMatrix<Value>
             makeMatrix(plamatrix::Index rows,
                        plamatrix::Index cols,
-                       const std::shared_ptr<plamatrix::internal::ExecutionContext>& context)
+                       const std::shared_ptr<plamatrix::backend::v1::ExecutionContext>& context)
             {
-                if constexpr (Dev == plamatrix::internal::Device::CPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
                 {
                     return AttributeMatrix<Value>(rows, cols);
                 }
@@ -876,7 +875,7 @@ namespace plapoint
             template <typename Matrix>
             static auto readValue(const Matrix& matrix, plamatrix::Index row, plamatrix::Index col)
             {
-                if constexpr (Dev == plamatrix::internal::Device::CPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
                 {
                     return matrix(row, col);
                 }
@@ -888,7 +887,7 @@ namespace plapoint
 
             template <typename Matrix> void validateMatrixContext(const Matrix& matrix) const
             {
-                if constexpr (Dev == plamatrix::internal::Device::GPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
                 {
                     matrix.validateContext(*_context);
                 }
@@ -907,7 +906,7 @@ namespace plapoint
             /// Create an independent same-device matrix using one contiguous transfer.
             template <typename Matrix> Matrix copyMatrix(const Matrix& source) const
             {
-                if constexpr (Dev == plamatrix::internal::Device::CPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::CPU)
                 {
                     return source;
                 }
@@ -920,7 +919,7 @@ namespace plapoint
 
             void invalidateCpuMirror()
             {
-                if constexpr (Dev == plamatrix::internal::Device::GPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
                 {
                     _points_cpu_cache.reset();
                 }
@@ -969,7 +968,7 @@ namespace plapoint
             static void
             validateIndexMatrix(const AttributeMatrix<int>& m, plamatrix::Index exclusive_limit, const char* label)
             {
-                if constexpr (Dev == plamatrix::internal::Device::GPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
                 {
                     validateCpuIndexMatrix(m.toHostMatrix(), exclusive_limit, label);
                 }
@@ -1067,9 +1066,9 @@ namespace plapoint
 
             void validateStructure() const
             {
-                if constexpr (Dev == plamatrix::internal::Device::GPU)
+                if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
                 {
-                    if (!_context || _context->backend() != plamatrix::internal::Backend::Cuda)
+                    if (!_context || _context->backend() != plamatrix::backend::v1::Backend::Cuda)
                         throw std::runtime_error("DeviceCloud GPU storage requires a CUDA execution context");
                     _points.validateContext(*_context);
                     if (_normals)
@@ -1136,7 +1135,7 @@ namespace plapoint
                 return true;
             }
 
-            std::shared_ptr<plamatrix::internal::ExecutionContext> _context;
+            std::shared_ptr<plamatrix::backend::v1::ExecutionContext> _context;
             MatrixType _points;
             std::unique_ptr<MatrixType> _normals;
             std::unique_ptr<AttributeMatrix<uint8_t>> _colors;

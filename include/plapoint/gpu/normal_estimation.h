@@ -7,10 +7,10 @@
 #include <memory>
 #include <stdexcept>
 
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/ops/small_matrix.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/small_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/execution.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/gpu/spatial_index.h>
@@ -46,14 +46,14 @@ public:
 private:
     template <typename OtherScalar>
     friend void estimateNormalsAsync(
-        const plapoint::internal::DeviceCloud<OtherScalar, plamatrix::internal::Device::GPU>&,
+        const plapoint::internal::DeviceCloud<OtherScalar, plamatrix::backend::v1::Device::GPU>&,
         const GpuSpatialIndex<OtherScalar>&,
         int,
-        plamatrix::internal::ResidentMatrix<OtherScalar>&,
+        plamatrix::backend::v1::ResidentMatrix<OtherScalar>&,
         NormalEstimationGpuWorkspace<OtherScalar>&,
         cudaStream_t);
 
-    void resize(plamatrix::Index rows, const std::shared_ptr<plamatrix::internal::ExecutionContext>& context)
+    void resize(plamatrix::Index rows, const std::shared_ptr<plamatrix::backend::v1::ExecutionContext>& context)
     {
         if (!context)
         {
@@ -72,9 +72,9 @@ private:
         {
             return;
         }
-        _covariances = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(rows, 6, *context);
-        _eigenvalues = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(rows, 3, *context);
-        _eigenvectors = std::make_unique<plamatrix::internal::ResidentMatrix<Scalar>>(rows, 9, *context);
+        _covariances = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(rows, 6, *context);
+        _eigenvalues = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(rows, 3, *context);
+        _eigenvectors = std::make_unique<plamatrix::backend::v1::ResidentMatrix<Scalar>>(rows, 9, *context);
     }
 
     void bindStream(cudaStream_t stream)
@@ -87,21 +87,21 @@ private:
     }
 
     GpuSpatialQueryWorkspace<Scalar> _queryWorkspace;
-    std::shared_ptr<plamatrix::internal::ExecutionContext> _context;
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<Scalar>> _covariances;
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<Scalar>> _eigenvalues;
-    std::unique_ptr<plamatrix::internal::ResidentMatrix<Scalar>> _eigenvectors;
-    plamatrix::internal::SymmetricEigh3x3Workspace _eigenWorkspace;
+    std::shared_ptr<plamatrix::backend::v1::ExecutionContext> _context;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<Scalar>> _covariances;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<Scalar>> _eigenvalues;
+    std::unique_ptr<plamatrix::backend::v1::ResidentMatrix<Scalar>> _eigenvectors;
+    plamatrix::backend::v1::SymmetricEigh3x3Workspace _eigenWorkspace;
 };
 
 /// Enqueue indexed KNN normal estimation without staging point or neighbor vectors on the host.
 /// The index must match the cloud. Synchronize stream and call workspace.checkStatus().
 template <typename Scalar>
 void estimateNormalsAsync(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const GpuSpatialIndex<Scalar>& index,
     int k,
-    plamatrix::internal::ResidentMatrix<Scalar>& normals,
+    plamatrix::backend::v1::ResidentMatrix<Scalar>& normals,
     NormalEstimationGpuWorkspace<Scalar>& workspace,
     cudaStream_t stream);
 

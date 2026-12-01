@@ -3,7 +3,7 @@
 #include <plapoint/io/ply_io.h>
 #include <plapoint/core/point_cloud.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #include <cstdio>
 #include <string>
 

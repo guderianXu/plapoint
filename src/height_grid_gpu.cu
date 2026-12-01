@@ -9,10 +9,10 @@
 
 #include <cuda_runtime.h>
 
-#include <plamatrix/internal/ops/statistics.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/ops/reduction.h>
+#include <plamatrix/backend/v1/statistics.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/reduction.h>
 
 #include <plapoint/gpu/cuda_check.h>
 #include <plapoint/gpu/height_grid.h>
@@ -170,18 +170,18 @@ std::size_t checkedCellCount(int width, int height)
 
 template <typename Scalar>
 HeightGridBounds<Scalar> computeFiniteBounds(
-    const plamatrix::internal::ResidentMatrix<Scalar>& points,
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& points,
     cudaStream_t stream)
 {
-    plamatrix::internal::ResidentMatrix<Scalar> minimum(1, points.cols(), points.context());
-    plamatrix::internal::ResidentMatrix<Scalar> maximum(1, points.cols(), points.context());
-    plamatrix::internal::ResidentMatrix<plamatrix::Index> valid_count(1, 1, points.context());
-    plamatrix::internal::ReductionWorkspace workspace;
-    plamatrix::internal::finiteColumnBoundsAsync(
-        points.template view<plamatrix::internal::Device::GPU>(),
-        minimum.template view<plamatrix::internal::Device::GPU>(),
-        maximum.template view<plamatrix::internal::Device::GPU>(),
-        valid_count.template view<plamatrix::internal::Device::GPU>(), workspace, stream);
+    plamatrix::backend::v1::ResidentMatrix<Scalar> minimum(1, points.cols(), points.context());
+    plamatrix::backend::v1::ResidentMatrix<Scalar> maximum(1, points.cols(), points.context());
+    plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> valid_count(1, 1, points.context());
+    plamatrix::backend::v1::ReductionWorkspace workspace;
+    plamatrix::backend::v1::finiteColumnBoundsAsync(
+        points.template view<plamatrix::backend::v1::Device::GPU>(),
+        minimum.template view<plamatrix::backend::v1::Device::GPU>(),
+        maximum.template view<plamatrix::backend::v1::Device::GPU>(),
+        valid_count.template view<plamatrix::backend::v1::Device::GPU>(), workspace, stream);
 
     PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(stream));
     workspace.closeAsyncAllocation();
@@ -260,7 +260,7 @@ void copyDeviceToHostAsync(
 
 template <typename Scalar>
 GpuHeightGrid<Scalar> buildHeightGridDeviceImpl(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const mesh::HeightGridOptions<Scalar>& options,
     HeightGridGpuWorkspace<Scalar>& workspace,
     cudaStream_t stream)
@@ -542,7 +542,7 @@ mesh::HeightGrid<Scalar> downloadHeightGridImpl(
 
 template <typename Scalar>
 GpuHeightGrid<Scalar> buildHeightGridDeviceAsync(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const mesh::HeightGridOptions<Scalar>& options,
     HeightGridGpuWorkspace<Scalar>& workspace,
     cudaStream_t stream)
@@ -574,7 +574,7 @@ mesh::HeightGrid<Scalar> downloadHeightGrid(
 
 template <typename Scalar>
 GpuHeightGrid<Scalar> buildHeightGridDeviceResolved(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const mesh::HeightGridOptions<Scalar>& options,
     HeightGridGpuWorkspace<Scalar>& workspace,
     cudaStream_t stream)
@@ -620,7 +620,7 @@ GpuHeightGrid<Scalar> buildHeightGridDeviceResolved(
 
 template <typename Scalar>
 mesh::HeightGrid<Scalar> buildHeightGridCompat(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const mesh::HeightGridOptions<Scalar>& options,
     cudaStream_t stream)
 {
@@ -630,7 +630,7 @@ mesh::HeightGrid<Scalar> buildHeightGridCompat(
 }
 
 mesh::HeightGrid<float> buildHeightGrid(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>& cloud,
     const mesh::HeightGridOptions<float>& options,
     cudaStream_t stream)
 {
@@ -638,7 +638,7 @@ mesh::HeightGrid<float> buildHeightGrid(
 }
 
 mesh::HeightGrid<double> buildHeightGrid(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>& cloud,
     const mesh::HeightGridOptions<double>& options,
     cudaStream_t stream)
 {
@@ -658,7 +658,7 @@ void fillHoles(mesh::HeightGrid<double>& grid, int max_passes)
 template <typename Scalar>
 GeometryCloud<Scalar> heightGridToMeshImpl(
     const mesh::HeightGrid<Scalar>& grid,
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& source_cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& source_cloud,
     const mesh::HeightGridOptions<Scalar>& options)
 {
     return mesh::heightGridToMesh(grid, plapoint::detail::fromDeviceCloud(source_cloud.toCpu()), options);
@@ -666,7 +666,7 @@ GeometryCloud<Scalar> heightGridToMeshImpl(
 
 GeometryCloud<float> heightGridToMesh(
     const mesh::HeightGrid<float>& grid,
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>& source_cloud,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>& source_cloud,
     const mesh::HeightGridOptions<float>& options)
 {
     return heightGridToMeshImpl(grid, source_cloud, options);
@@ -674,7 +674,7 @@ GeometryCloud<float> heightGridToMesh(
 
 GeometryCloud<double> heightGridToMesh(
     const mesh::HeightGrid<double>& grid,
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>& source_cloud,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>& source_cloud,
     const mesh::HeightGridOptions<double>& options)
 {
     return heightGridToMeshImpl(grid, source_cloud, options);
@@ -682,7 +682,7 @@ GeometryCloud<double> heightGridToMesh(
 
 template <typename Scalar>
 GeometryCloud<Scalar> heightGridToMeshPipeline(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& source_cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& source_cloud,
     const mesh::HeightGridOptions<Scalar>& options,
     int fill_passes,
     cudaStream_t stream)
@@ -701,7 +701,7 @@ GeometryCloud<Scalar> heightGridToMeshPipeline(
 }
 
 GeometryCloud<float> heightGridToMesh(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>& source_cloud,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>& source_cloud,
     const mesh::HeightGridOptions<float>& options,
     int fill_passes,
     cudaStream_t stream)
@@ -710,7 +710,7 @@ GeometryCloud<float> heightGridToMesh(
 }
 
 GeometryCloud<double> heightGridToMesh(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>& source_cloud,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>& source_cloud,
     const mesh::HeightGridOptions<double>& options,
     int fill_passes,
     cudaStream_t stream)
@@ -719,12 +719,12 @@ GeometryCloud<double> heightGridToMesh(
 }
 
 template GpuHeightGrid<float> buildHeightGridDeviceAsync<float>(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>&,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>&,
     const mesh::HeightGridOptions<float>&,
     HeightGridGpuWorkspace<float>&,
     cudaStream_t);
 template GpuHeightGrid<double> buildHeightGridDeviceAsync<double>(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU>&,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU>&,
     const mesh::HeightGridOptions<double>&,
     HeightGridGpuWorkspace<double>&,
     cudaStream_t);

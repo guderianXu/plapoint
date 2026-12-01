@@ -533,4 +533,4 @@ int runBenchmarkGpuSyncSelfTest()
 }
 #endif
 
-template <plamatrix::internal::Device Dev> using Cloud = plapoint::internal::DeviceCloud<float, Dev>;
+template <plamatrix::backend::v1::Device Dev> using Cloud = plapoint::internal::DeviceCloud<float, Dev>;

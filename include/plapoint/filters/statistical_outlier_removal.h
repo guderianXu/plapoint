@@ -11,8 +11,7 @@
 #include <vector>
 
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/ops/point_cloud.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/core/point_cloud_bridge.h>
@@ -27,7 +26,7 @@ namespace plapoint
 {
 
 /// Statistical outlier filter based on each point's mean KNN distance.
-template <typename Scalar, plamatrix::internal::Device Dev = plamatrix::internal::Device::CPU,
+template <typename Scalar, plamatrix::backend::v1::Device Dev = plamatrix::backend::v1::Device::CPU,
           typename Enable = void>
 class StatisticalOutlierRemoval : public Filter<Scalar, Dev>
 {
@@ -75,7 +74,7 @@ public:
         {
             throw std::runtime_error("Filter: input cloud not set");
         }
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
 #ifdef PLAPOINT_WITH_CUDA
             applyGpuFilter(output, &removed_indices);
@@ -111,7 +110,7 @@ public:
 protected:
     void applyFilter(PointCloudType& output) override
     {
-        if constexpr (Dev == plamatrix::internal::Device::GPU)
+        if constexpr (Dev == plamatrix::backend::v1::Device::GPU)
         {
 #ifdef PLAPOINT_WITH_CUDA
             applyGpuFilter(output, nullptr);
@@ -139,7 +138,7 @@ private:
 
     void applyGpuFilter(PointCloudType& output, std::vector<int>* removed_indices)
     {
-        if constexpr (Dev != plamatrix::internal::Device::GPU)
+        if constexpr (Dev != plamatrix::backend::v1::Device::GPU)
         {
             throw std::logic_error("StatisticalOutlierRemoval: GPU helper used for CPU filter");
         }
@@ -288,14 +287,14 @@ private:
                 finite_points(static_cast<plamatrix::Index>(i), 1) = cpu_points(src, 1);
                 finite_points(static_cast<plamatrix::Index>(i), 2) = cpu_points(src, 2);
             }
-            auto finite_cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>(
+            auto finite_cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>(
                 std::move(finite_points));
-            search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU> finite_tree;
+            search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU> finite_tree;
             finite_tree.setInputCloud(finite_cloud);
             finite_tree.build();
 
             const auto& finite_cloud_points =
-                static_cast<const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>&>(
+                static_cast<const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>&>(
                     *finite_cloud).points();
             const auto all_neighbors = finite_tree.batchNearestKSearch(
                 finite_cloud_points, _mean_k + 1);
@@ -548,7 +547,7 @@ private:
 } // namespace detail
 
 template <typename PointT>
-class StatisticalOutlierRemoval<PointT, plamatrix::internal::Device::CPU,
+class StatisticalOutlierRemoval<PointT, plamatrix::backend::v1::Device::CPU,
                                 std::enable_if_t<!std::is_arithmetic_v<PointT>>>
     : public detail::PointStatisticalOutlierAdapter<PointT, StatisticalOutlierRemoval<PointT>>
 {

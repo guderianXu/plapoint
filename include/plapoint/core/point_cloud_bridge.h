@@ -3,7 +3,7 @@
 #include <plapoint/core/point_cloud.h>
 
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <algorithm>
 #include <memory>
@@ -37,14 +37,14 @@ namespace plapoint
         }
 
         template <typename Scalar = float, typename PointT>
-        std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>
+        std::shared_ptr<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>
         toMatrixCloud(const PointCloud<PointT>& cloud)
         {
             const auto coordinates = pointCoordinates<Scalar>(cloud);
             plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> legacy_points(coordinates.rows(),
                                                                                             coordinates.cols());
             std::copy_n(coordinates.data(), static_cast<std::size_t>(coordinates.size()), legacy_points.data());
-            return std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>(
+            return std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>(
                 std::move(legacy_points));
         }
 

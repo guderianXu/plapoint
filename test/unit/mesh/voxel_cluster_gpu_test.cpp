@@ -7,7 +7,7 @@
 #include <limits>
 
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/filters/detail/geometry_bridge.h>
@@ -23,8 +23,8 @@ bool hasCudaDeviceForVoxelCluster()
     return plapoint::gpu::hasUsableCudaDevice();
 }
 
-using CpuCloudF = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-using GpuCloudF = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+using CpuCloudF = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+using GpuCloudF = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
 CpuCloudF makeClusteredMeshWithAttributes()
 {

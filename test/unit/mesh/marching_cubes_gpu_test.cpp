@@ -7,10 +7,9 @@
 #include <gtest/gtest.h>
 
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #include <plapoint/gpu/cuda_check.h>
 #include <plapoint/gpu/marching_cubes.h>
@@ -23,11 +22,11 @@ namespace
 
     template <typename Scalar> using CpuMatrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
-    template <typename Scalar> plamatrix::internal::ResidentMatrix<Scalar> toResident(const CpuMatrix<Scalar>& host)
+    template <typename Scalar> plamatrix::backend::v1::ResidentMatrix<Scalar> toResident(const CpuMatrix<Scalar>& host)
     {
         static auto context =
-            plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
-        return plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(host, context);
+            plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
+        return plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(host, context);
     }
 
     template <typename Scalar, typename Function>
@@ -58,7 +57,7 @@ namespace
     }
 
     template <typename Scalar>
-    double meshArea(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& mesh)
+    double meshArea(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& mesh)
     {
         const auto* faces = mesh.faces();
         if (!faces)
@@ -90,8 +89,8 @@ namespace
     }
 
     template <typename Scalar>
-    void expectSameMesh(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& lhs,
-                        const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& rhs)
+    void expectSameMesh(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& lhs,
+                        const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& rhs)
     {
         ASSERT_EQ(lhs.points().rows(), rhs.points().rows());
         ASSERT_EQ(lhs.hasFaces(), rhs.hasFaces());
@@ -185,7 +184,7 @@ TYPED_TEST(MarchingCubesGpuTypedTest, BoundaryIntersectionMatchesCpuAreaAndBound
             cpu_faces(row, col) = static_cast<int>(cpu_faces_scalar(row, col));
         }
     }
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> cpu_mesh(std::move(cpu_points));
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> cpu_mesh(std::move(cpu_points));
     cpu_mesh.setFaces(std::move(cpu_faces));
 
     ASSERT_EQ(gpu_mesh.size(), cpu_mesh.size());
@@ -225,7 +224,7 @@ TYPED_TEST(MarchingCubesGpuTypedTest, SphereAgreesWithCpuSurfaceAreaAndBounds)
             cpu_faces(row, col) = static_cast<int>(cpu_faces_scalar(row, col));
         }
     }
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> cpu_mesh(std::move(cpu_points));
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> cpu_mesh(std::move(cpu_points));
     cpu_mesh.setFaces(std::move(cpu_faces));
 
     ASSERT_GT(gpu_mesh.size(), 0u);

@@ -2,7 +2,7 @@
 #include <plapoint/search/kdtree.h>
 #include <plapoint/core/point_cloud.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -12,8 +12,8 @@ class KdTreeTest : public ::testing::Test
 {
 protected:
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using KdTree = plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using KdTree = plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     void SetUp() override
     {
@@ -88,8 +88,8 @@ TEST_F(KdTreeTest, PointMutationInvalidatesAndRebuildsTreeOnNextSearch)
 TEST(KdTreeSnapshotTest, RetainedPointAliasMutationRefreshesCpuSnapshot)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using Tree = plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using Tree = plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto points = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(3, 3);
     points.setConstant(Scalar(0));
@@ -120,8 +120,8 @@ TEST(KdTreeSnapshotTest, RetainedPointAliasMutationRefreshesCpuSnapshot)
 TEST(KdTreeSnapshotTest, ScopedPointEditInvalidatesOnceAndRestoresCacheReuse)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using Tree = plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using Tree = plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto points = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     points.setConstant(Scalar(0));
@@ -428,8 +428,8 @@ TEST_F(KdTreeTest, PclContractRadiusUsesDoublePrecision)
 
 TEST(KdTreePclContractTest, DoubleCloudReturnsFloatSquaredDistances)
 {
-    using Cloud = plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>;
-    using Tree = plapoint::search::internal::DeviceKdTree<double, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>;
+    using Tree = plapoint::search::internal::DeviceKdTree<double, plamatrix::backend::v1::Device::CPU>;
 
     auto points = plamatrix::MatrixXd(2, 3);
     points.setConstant(0.0);

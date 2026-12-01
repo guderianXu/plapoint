@@ -9,11 +9,10 @@
 
 #include <cuda_runtime.h>
 
-#include <plamatrix/internal/ops/indexing.h>
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/indexing.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #include <plapoint/gpu/cuda_check.h>
 #include <plapoint/gpu/marching_cubes.h>
@@ -39,7 +38,7 @@ std::uint64_t checkedMultiply(std::uint64_t left, std::uint64_t right, const cha
 
 template <typename Scalar>
 plamatrix::Index validateArguments(
-    const plamatrix::internal::ResidentMatrix<Scalar>& field,
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& field,
     int nx,
     int ny,
     int nz,
@@ -88,7 +87,7 @@ plamatrix::Index validateArguments(
         throw std::invalid_argument(
             "marchingCubes GPU field must have shape ((nx+1)*(ny+1)*(nz+1)) x 1");
     }
-    if (field.context().backend() != plamatrix::internal::Backend::Cuda)
+    if (field.context().backend() != plamatrix::backend::v1::Backend::Cuda)
     {
         throw std::invalid_argument("marchingCubes GPU field must reside in a CUDA context");
     }
@@ -104,8 +103,8 @@ struct PointCloudAccess
 {
     template <typename Scalar>
     static void attachGeneratedFaces(
-        plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
-        plamatrix::internal::ResidentMatrix<int>&& faces)
+        plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
+        plamatrix::backend::v1::ResidentMatrix<int>&& faces)
     {
         if (faces.cols() != 3 || cloud._points.cols() != 3
             || cloud._points.rows() % 3 != 0
@@ -113,7 +112,7 @@ struct PointCloudAccess
         {
             throw std::logic_error("marchingCubes GPU generated inconsistent mesh storage");
         }
-        cloud._faces = std::make_unique<plamatrix::internal::ResidentMatrix<int>>(std::move(faces));
+        cloud._faces = std::make_unique<plamatrix::backend::v1::ResidentMatrix<int>>(std::move(faces));
     }
 };
 
@@ -123,7 +122,7 @@ struct WorkspaceAccess
     static void bind(
         MarchingCubesGpuWorkspace<Scalar>& workspace,
         plamatrix::Index cube_count,
-        std::shared_ptr<plamatrix::internal::ExecutionContext> context,
+        std::shared_ptr<plamatrix::backend::v1::ExecutionContext> context,
         cudaStream_t stream)
     {
         if (workspace._hasStream && workspace._stream != stream)
@@ -137,11 +136,11 @@ struct WorkspaceAccess
             {
                 PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(stream));
             }
-            workspace._triangleCounts = std::make_unique<plamatrix::internal::ResidentMatrix<plamatrix::Index>>(
+            workspace._triangleCounts = std::make_unique<plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>>(
                 cube_count, 1, context);
-            workspace._triangleOffsets = std::make_unique<plamatrix::internal::ResidentMatrix<plamatrix::Index>>(
+            workspace._triangleOffsets = std::make_unique<plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>>(
                 cube_count, 1, context);
-            workspace._status = std::make_unique<plamatrix::internal::ResidentMatrix<int>>(1, 1, context);
+            workspace._status = std::make_unique<plamatrix::backend::v1::ResidentMatrix<int>>(1, 1, context);
             workspace._context = std::move(context);
             workspace._capacityCubes = cube_count;
         }
@@ -265,8 +264,8 @@ void MarchingCubesGpuWorkspace<Scalar>::closeAsyncAllocation()
 }
 
 template <typename Scalar>
-plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> marchingCubes(
-    const plamatrix::internal::ResidentMatrix<Scalar>& field,
+plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU> marchingCubes(
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& field,
     int nx,
     int ny,
     int nz,
@@ -281,7 +280,7 @@ plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> marchi
     auto context = field.contextOwner();
     if (!context)
     {
-        context = plamatrix::internal::ExecutionContext::createShared(field.context().device());
+        context = plamatrix::backend::v1::ExecutionContext::createShared(field.context().device());
     }
     initializeTriangleTable();
     marching_cubes_detail::WorkspaceAccess::bind(workspace, cube_count, context, stream);
@@ -294,9 +293,9 @@ plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> marchi
     classifyCubesKernel<<<grid_size, kBlockSize, 0, stream>>>(
         field.data(), nx, ny, nz, iso, counts.data(), status.data());
     PLAPOINT_CHECK_CUDA(cudaGetLastError());
-    plamatrix::internal::exclusiveScan(
-        counts.template view<plamatrix::internal::Device::GPU>().asConst(),
-        offsets.template view<plamatrix::internal::Device::GPU>(),
+    plamatrix::backend::v1::exclusiveScan(
+        counts.template view<plamatrix::backend::v1::Device::GPU>().asConst(),
+        offsets.template view<plamatrix::backend::v1::Device::GPU>(),
         marching_cubes_detail::WorkspaceAccess::scan(workspace), stream);
 
     int host_status = 0;
@@ -318,8 +317,8 @@ plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> marchi
 
     const plamatrix::Index face_count = last_offset + last_count;
     const plamatrix::Index vertex_count = face_count * 3;
-    plamatrix::internal::ResidentMatrix<Scalar> points(vertex_count, 3, context);
-    plamatrix::internal::ResidentMatrix<int> faces(face_count, 3, context);
+    plamatrix::backend::v1::ResidentMatrix<Scalar> points(vertex_count, 3, context);
+    plamatrix::backend::v1::ResidentMatrix<int> faces(face_count, 3, context);
     if (face_count > 0)
     {
         const Scalar dx = (max_corner[0] - min_corner[0]) / Scalar(nx);
@@ -334,19 +333,19 @@ plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> marchi
         PLAPOINT_CHECK_CUDA(cudaStreamSynchronize(stream));
     }
 
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU> result(std::move(points), context);
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU> result(std::move(points), context);
     marching_cubes_detail::PointCloudAccess::attachGeneratedFaces(result, std::move(faces));
     return result;
 }
 
 template class MarchingCubesGpuWorkspace<float>;
 template class MarchingCubesGpuWorkspace<double>;
-template plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU> marchingCubes<float>(
-    const plamatrix::internal::ResidentMatrix<float>&,
+template plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU> marchingCubes<float>(
+    const plamatrix::backend::v1::ResidentMatrix<float>&,
     int, int, int, const std::array<float, 3>&, const std::array<float, 3>&,
     float, MarchingCubesGpuWorkspace<float>&, cudaStream_t);
-template plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::GPU> marchingCubes<double>(
-    const plamatrix::internal::ResidentMatrix<double>&,
+template plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::GPU> marchingCubes<double>(
+    const plamatrix::backend::v1::ResidentMatrix<double>&,
     int, int, int, const std::array<double, 3>&, const std::array<double, 3>&,
     double, MarchingCubesGpuWorkspace<double>&, cudaStream_t);
 

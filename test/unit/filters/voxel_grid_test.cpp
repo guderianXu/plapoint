@@ -2,10 +2,9 @@
 #include <plapoint/filters/voxel_grid.h>
 #include <plapoint/core/point_cloud.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 #include <cmath>
 #include <cstdint>
 #include <limits>
@@ -50,7 +49,7 @@ namespace
 TEST(VoxelGridTest, DownsamplesUniformGrid)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     // 8 points forming a 2x2x2 cube
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(8, 3);
@@ -66,7 +65,7 @@ TEST(VoxelGridTest, DownsamplesUniformGrid)
             }
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(Scalar(2.0), Scalar(2.0), Scalar(2.0));
 
@@ -79,7 +78,7 @@ TEST(VoxelGridTest, DownsamplesUniformGrid)
 TEST(VoxelGridTest, PreservesSinglePoint)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(1, 3);
     mat.operator()(0, 0) = 1.0f;
@@ -87,7 +86,7 @@ TEST(VoxelGridTest, PreservesSinglePoint)
     mat.operator()(0, 2) = 3.0f;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(Scalar(0.1), Scalar(0.1), Scalar(0.1));
 
@@ -99,11 +98,11 @@ TEST(VoxelGridTest, PreservesSinglePoint)
 TEST(VoxelGridTest, EmptyInputReturnsEmptyOutput)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto cloud = std::make_shared<Cloud>(0);
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(Scalar(0.5), Scalar(0.5), Scalar(0.5));
 
@@ -118,7 +117,7 @@ TEST(VoxelGridTest, EmptyInputReturnsEmptyOutput)
 TEST(VoxelGridTest, AveragesRepeatedPointsIntoSingleCentroid)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(3, 3);
     mat.operator()(0, 0) = 0.0f;
@@ -132,7 +131,7 @@ TEST(VoxelGridTest, AveragesRepeatedPointsIntoSingleCentroid)
     mat.operator()(2, 2) = 0.9f;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 
@@ -148,12 +147,12 @@ TEST(VoxelGridTest, AveragesRepeatedPointsIntoSingleCentroid)
 TEST(VoxelGridTest, OutputsCentroidsInDeterministicVoxelKeyOrder)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = makeSignedVoxelPoints();
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 
@@ -169,13 +168,13 @@ TEST(VoxelGridTest, OutputsCentroidsInDeterministicVoxelKeyOrder)
 
 TEST(VoxelGridTest, ThrowsOnZeroLeafSize)
 {
-    plapoint::VoxelGrid<float, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<float, plamatrix::backend::v1::Device::CPU> vg;
     EXPECT_THROW(vg.setLeafSize(0, 1, 1), std::invalid_argument);
 }
 
 TEST(VoxelGridTest, PclContractLeafSizeUsesPlaMatrixVectors)
 {
-    plapoint::VoxelGrid<float, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<float, plamatrix::backend::v1::Device::CPU> vg;
     vg.setLeafSize(plamatrix::Vector4f(0.25f, 0.5f, 1.0f, 1.0f));
 
     const plamatrix::Vector3f leaf_size = vg.getLeafSize();
@@ -188,7 +187,7 @@ TEST(VoxelGridTest, PclContractLeafSizeUsesPlaMatrixVectors)
 
 TEST(VoxelGridTest, RejectsNegativeNaNAndInfiniteLeafSizes)
 {
-    plapoint::VoxelGrid<float, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<float, plamatrix::backend::v1::Device::CPU> vg;
 
     EXPECT_THROW(vg.setLeafSize(-1.0f, 1.0f, 1.0f), std::invalid_argument);
     EXPECT_THROW(vg.setLeafSize(1.0f, -1.0f, 1.0f), std::invalid_argument);
@@ -200,7 +199,7 @@ TEST(VoxelGridTest, RejectsNegativeNaNAndInfiniteLeafSizes)
 TEST(VoxelGridTest, RejectsNonFiniteInputCoordinates)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     mat.operator()(0, 0) = 0.0f;
@@ -211,7 +210,7 @@ TEST(VoxelGridTest, RejectsNonFiniteInputCoordinates)
     mat.operator()(1, 2) = 2.0f;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 
@@ -222,7 +221,7 @@ TEST(VoxelGridTest, RejectsNonFiniteInputCoordinates)
 TEST(VoxelGridTest, RejectsVoxelKeysOutsideIntRange)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(1, 3);
     mat.operator()(0, 0) = 1.0e20f;
@@ -230,7 +229,7 @@ TEST(VoxelGridTest, RejectsVoxelKeysOutsideIntRange)
     mat.operator()(0, 2) = 0.0f;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 
@@ -241,7 +240,7 @@ TEST(VoxelGridTest, RejectsVoxelKeysOutsideIntRange)
 TEST(VoxelGridTest, KeepsCentroidFiniteWhenFloatSumsWouldOverflow)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     mat.operator()(0, 0) = 3.0e38f;
@@ -252,7 +251,7 @@ TEST(VoxelGridTest, KeepsCentroidFiniteWhenFloatSumsWouldOverflow)
     mat.operator()(1, 2) = 0.0f;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(1.0e38f, 1.0f, 1.0f);
 
@@ -267,7 +266,7 @@ TEST(VoxelGridTest, KeepsCentroidFiniteWhenFloatSumsWouldOverflow)
 TEST(VoxelGridTest, KeepsDoubleCentroidFiniteWhenDoubleSumsWouldOverflow)
 {
     using Scalar = double;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     mat.operator()(0, 0) = 1.0e308;
@@ -278,7 +277,7 @@ TEST(VoxelGridTest, KeepsDoubleCentroidFiniteWhenDoubleSumsWouldOverflow)
     mat.operator()(1, 2) = 0.0;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(1.0e308, 1.0, 1.0);
 
@@ -293,7 +292,7 @@ TEST(VoxelGridTest, KeepsDoubleCentroidFiniteWhenDoubleSumsWouldOverflow)
 TEST(VoxelGridTest, AveragesNormalsColorsAndIntensitiesPerVoxel)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto pts = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(3, 3);
     pts.operator()(0, 0) = 0.0f;
@@ -335,7 +334,7 @@ TEST(VoxelGridTest, AveragesNormalsColorsAndIntensitiesPerVoxel)
     cloud->setColors(std::move(colors));
     cloud->setIntensities(std::move(intensities));
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 
@@ -360,7 +359,7 @@ TEST(VoxelGridTest, AveragesNormalsColorsAndIntensitiesPerVoxel)
 TEST(VoxelGridTest, AveragesScalarFieldsPerVoxel)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto pts = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(3, 3);
     pts.operator()(0, 0) = 0.0f;
@@ -383,7 +382,7 @@ TEST(VoxelGridTest, AveragesScalarFieldsPerVoxel)
     auto cloud = std::make_shared<Cloud>(std::move(pts));
     cloud->setScalarFields({"error", "confidence"}, std::move(scalar_fields));
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 
@@ -408,8 +407,8 @@ TEST(VoxelGridTest, GpuInputProducesGpuOutput)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> pts(3, 3);
     pts.operator()(0, 0) = 0.0f;
@@ -425,7 +424,7 @@ TEST(VoxelGridTest, GpuInputProducesGpuOutput)
     CpuCloud cpu_cloud(std::move(pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> vg;
     vg.setInputCloud(gpu_cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 
@@ -457,9 +456,9 @@ TEST(VoxelGridTest, GpuVoxelGridHelperWritesPlaMatrixOutput)
     input_cpu.operator()(2, 0) = 2.0f;
     input_cpu.operator()(2, 1) = 0.0f;
     input_cpu.operator()(2, 2) = 0.0f;
-    auto context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
-    auto input_gpu = plamatrix::internal::ResidentMatrix<Scalar>::copyFrom(input_cpu, context);
-    plamatrix::internal::ResidentMatrix<Scalar> output_gpu(3, 3, context);
+    auto context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
+    auto input_gpu = plamatrix::backend::v1::ResidentMatrix<Scalar>::copyFrom(input_cpu, context);
+    plamatrix::backend::v1::ResidentMatrix<Scalar> output_gpu(3, 3, context);
 
     const int centroid_count = plapoint::gpu::voxelGridDownsampleColumnMajor(
         input_gpu, 1.0f, 1.0f, 1.0f, output_gpu);
@@ -478,19 +477,19 @@ TEST(VoxelGridTest, GpuMatchesCpuForNegativeCoordinatesAndSortedOutput)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto cpu_cloud = std::make_shared<CpuCloud>(makeSignedVoxelPoints());
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> cpu_vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> cpu_vg;
     cpu_vg.setInputCloud(cpu_cloud);
     cpu_vg.setLeafSize(1.0f, 1.0f, 1.0f);
     CpuCloud cpu_output;
     cpu_vg.filter(cpu_output);
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> gpu_vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> gpu_vg;
     gpu_vg.setInputCloud(gpu_cloud);
     gpu_vg.setLeafSize(1.0f, 1.0f, 1.0f);
     GpuCloud gpu_output;
@@ -517,19 +516,19 @@ TEST(VoxelGridTest, GpuEmptyInputMatchesCpu)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto cpu_cloud = std::make_shared<CpuCloud>(0);
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> cpu_vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> cpu_vg;
     cpu_vg.setInputCloud(cpu_cloud);
     cpu_vg.setLeafSize(0.5f, 0.5f, 0.5f);
     CpuCloud cpu_output;
     cpu_vg.filter(cpu_output);
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> gpu_vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> gpu_vg;
     gpu_vg.setInputCloud(gpu_cloud);
     gpu_vg.setLeafSize(0.5f, 0.5f, 0.5f);
     GpuCloud gpu_output;
@@ -549,8 +548,8 @@ TEST(VoxelGridTest, GpuRejectsNonFiniteInputCoordinates)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto pts = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     pts.operator()(0, 0) = 0.0f;
@@ -562,7 +561,7 @@ TEST(VoxelGridTest, GpuRejectsNonFiniteInputCoordinates)
     CpuCloud cpu_cloud(std::move(pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> vg;
     vg.setInputCloud(gpu_cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 
@@ -578,8 +577,8 @@ TEST(VoxelGridTest, GpuRejectsVoxelKeysOutsideIntRange)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto pts = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(1, 3);
     pts.operator()(0, 0) = 1.0e20f;
@@ -588,7 +587,7 @@ TEST(VoxelGridTest, GpuRejectsVoxelKeysOutsideIntRange)
     CpuCloud cpu_cloud(std::move(pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> vg;
     vg.setInputCloud(gpu_cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 
@@ -604,8 +603,8 @@ TEST(VoxelGridTest, GpuKeepsCentroidFiniteWhenFloatSumsWouldOverflow)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto pts = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     pts.operator()(0, 0) = 3.0e38f;
@@ -617,7 +616,7 @@ TEST(VoxelGridTest, GpuKeepsCentroidFiniteWhenFloatSumsWouldOverflow)
     CpuCloud cpu_cloud(std::move(pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> vg;
     vg.setInputCloud(gpu_cloud);
     vg.setLeafSize(1.0e38f, 1.0f, 1.0f);
 
@@ -638,8 +637,8 @@ TEST(VoxelGridTest, GpuKeepsDoubleCentroidFiniteWhenDoubleSumsWouldOverflow)
     }
 
     using Scalar = double;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto pts = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     pts.operator()(0, 0) = 1.0e308;
@@ -651,7 +650,7 @@ TEST(VoxelGridTest, GpuKeepsDoubleCentroidFiniteWhenDoubleSumsWouldOverflow)
     CpuCloud cpu_cloud(std::move(pts));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> vg;
     vg.setInputCloud(gpu_cloud);
     vg.setLeafSize(1.0e308, 1.0, 1.0);
 
@@ -672,8 +671,8 @@ TEST(VoxelGridTest, GpuMatchesCpuForDoubleMixedMagnitudeCentroid)
     }
 
     using Scalar = double;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     const auto makePoints = []
     {
@@ -691,7 +690,7 @@ TEST(VoxelGridTest, GpuMatchesCpuForDoubleMixedMagnitudeCentroid)
     };
 
     auto cpu_cloud = std::make_shared<CpuCloud>(makePoints());
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> cpu_vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> cpu_vg;
     cpu_vg.setInputCloud(cpu_cloud);
     cpu_vg.setLeafSize(1.0e17, 1.0, 1.0);
     CpuCloud cpu_output;
@@ -699,7 +698,7 @@ TEST(VoxelGridTest, GpuMatchesCpuForDoubleMixedMagnitudeCentroid)
 
     CpuCloud source_cpu(makePoints());
     auto gpu_cloud = std::make_shared<GpuCloud>(source_cpu.toGpu());
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> gpu_vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> gpu_vg;
     gpu_vg.setInputCloud(gpu_cloud);
     gpu_vg.setLeafSize(1.0e17, 1.0, 1.0);
     GpuCloud gpu_output;
@@ -720,8 +719,8 @@ TEST(VoxelGridTest, GpuUsesCpuConsistentDoublePrecisionVoxelBoundary)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     const auto makePoints = []
     {
@@ -737,7 +736,7 @@ TEST(VoxelGridTest, GpuUsesCpuConsistentDoublePrecisionVoxelBoundary)
     };
 
     auto cpu_cloud = std::make_shared<CpuCloud>(makePoints());
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> cpu_vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> cpu_vg;
     cpu_vg.setInputCloud(cpu_cloud);
     cpu_vg.setLeafSize(0.01f, 1.0f, 1.0f);
     CpuCloud cpu_output;
@@ -745,7 +744,7 @@ TEST(VoxelGridTest, GpuUsesCpuConsistentDoublePrecisionVoxelBoundary)
 
     CpuCloud source_cpu(makePoints());
     auto gpu_cloud = std::make_shared<GpuCloud>(source_cpu.toGpu());
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> gpu_vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> gpu_vg;
     gpu_vg.setInputCloud(gpu_cloud);
     gpu_vg.setLeafSize(0.01f, 1.0f, 1.0f);
     GpuCloud gpu_output;
@@ -765,8 +764,8 @@ TEST(VoxelGridTest, GpuPreservesAveragedAttributesWhenInputHasPointAttributes)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto pts = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     pts.operator()(0, 0) = 0.0f;
@@ -799,7 +798,7 @@ TEST(VoxelGridTest, GpuPreservesAveragedAttributesWhenInputHasPointAttributes)
     cpu_cloud->setIntensities(std::move(intensities));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> vg;
     vg.setInputCloud(gpu_cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 
@@ -826,8 +825,8 @@ TEST(VoxelGridTest, GpuPreservesAveragedScalarFieldsWhenInputHasOnlyScalarFields
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto pts = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     pts.operator()(0, 0) = 0.0f;
@@ -844,7 +843,7 @@ TEST(VoxelGridTest, GpuPreservesAveragedScalarFieldsWhenInputHasOnlyScalarFields
     cpu_cloud.setScalarFields({"error"}, std::move(scalar_fields));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::GPU> vg;
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::GPU> vg;
     vg.setInputCloud(gpu_cloud);
     vg.setLeafSize(1.0f, 1.0f, 1.0f);
 

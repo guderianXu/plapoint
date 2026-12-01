@@ -26,7 +26,7 @@ implementation files and has no PCL build dependency.
 
 `internal::DeviceCloud<Scalar, Device>` owns column-major
 `plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>` host storage
-or `plamatrix::internal::ResidentMatrix<Scalar>` CUDA storage, plus point-aligned attributes.
+or `plamatrix::backend::v1::ResidentMatrix<Scalar>` CUDA storage, plus point-aligned attributes.
 A GPU cloud retains its shared `ExecutionContext`; resident results that can outlive their
 producer retain ownership too. The ordinary constructors and CPU-to-GPU cloud transfer create
 the context internally. Custom device code can explicitly provide one for reuse.

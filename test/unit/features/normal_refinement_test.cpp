@@ -3,7 +3,7 @@
 #include <plapoint/search/kdtree.h>
 #include <plapoint/core/point_cloud.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #include <cmath>
 
 #ifdef PLAPOINT_WITH_CUDA
@@ -18,7 +18,7 @@ static bool hasCudaDeviceForNormalRefinement()
 TEST(NormalRefinementTest, SmoothNormals)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(4, 3);
@@ -37,11 +37,11 @@ TEST(NormalRefinementTest, SmoothNormals)
     normals.operator()(3, 0) = 0.0f; normals.operator()(3, 1) = 0.0f; normals.operator()(3, 2) = -1.0f;
     cloud->setNormals(std::move(normals));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> nr;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> nr;
     nr.setInputCloud(cloud);
     nr.setSearchMethod(tree);
     nr.smooth(4);
@@ -59,7 +59,7 @@ TEST(NormalRefinementTest, SmoothNormals)
 TEST(NormalRefinementTest, OrientConsistently)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(2, 3);
@@ -75,7 +75,7 @@ TEST(NormalRefinementTest, OrientConsistently)
     normals.operator()(1, 0) = 1; normals.operator()(1, 1) = 0; normals.operator()(1, 2) = 0;
     cloud->setNormals(std::move(normals));
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> nr;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> nr;
     nr.setInputCloud(cloud);
     // Viewpoint far to the left => normals should flip toward viewpoint
     nr.orientConsistently(plamatrix::Matrix<Scalar, 3, 1>(Scalar(-10), 0, 0));
@@ -89,7 +89,7 @@ TEST(NormalRefinementTest, OrientConsistently)
 TEST(NormalRefinementTest, RejectsInvalidSmoothK)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto cloud = std::make_shared<Cloud>(1);
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> normals(1, 3);
@@ -98,11 +98,11 @@ TEST(NormalRefinementTest, RejectsInvalidSmoothK)
     normals.operator()(0, 2) = 1;
     cloud->setNormals(std::move(normals));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> nr;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> nr;
     nr.setInputCloud(cloud);
     nr.setSearchMethod(tree);
 
@@ -113,20 +113,20 @@ TEST(NormalRefinementTest, RejectsInvalidSmoothK)
 TEST(NormalRefinementTest, SmoothThrowsForMissingInputs)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> no_cloud;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> no_cloud;
     EXPECT_THROW(no_cloud.smooth(1), std::runtime_error);
 
     auto cloud = std::make_shared<Cloud>(1);
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> no_tree;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> no_tree;
     no_tree.setInputCloud(cloud);
     EXPECT_THROW(no_tree.smooth(1), std::runtime_error);
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> no_normals;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> no_normals;
     no_normals.setInputCloud(cloud);
     no_normals.setSearchMethod(tree);
     EXPECT_THROW(no_normals.smooth(1), std::runtime_error);
@@ -135,7 +135,7 @@ TEST(NormalRefinementTest, SmoothThrowsForMissingInputs)
 TEST(NormalRefinementTest, SmoothKGreaterThanPointCountUsesAvailableNeighbors)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(2, 3);
@@ -150,11 +150,11 @@ TEST(NormalRefinementTest, SmoothKGreaterThanPointCountUsesAvailableNeighbors)
     normals.operator()(1, 0) = 0; normals.operator()(1, 1) = 1; normals.operator()(1, 2) = 0;
     cloud->setNormals(std::move(normals));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> nr;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> nr;
     nr.setInputCloud(cloud);
     nr.setSearchMethod(tree);
     nr.smooth(10);
@@ -172,18 +172,18 @@ TEST(NormalRefinementTest, SmoothKGreaterThanPointCountUsesAvailableNeighbors)
 TEST(NormalRefinementTest, EmptyCloudWithNormalsSmoothsToEmptyNormals)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     auto cloud = std::make_shared<Cloud>(0);
     Matrix normals(0, 3);
     cloud->setNormals(std::move(normals));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> nr;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> nr;
     nr.setInputCloud(cloud);
     nr.setSearchMethod(tree);
 
@@ -196,13 +196,13 @@ TEST(NormalRefinementTest, EmptyCloudWithNormalsSmoothsToEmptyNormals)
 TEST(NormalRefinementTest, OrientConsistentlyIgnoresMissingCloudOrNormals)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> no_cloud;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> no_cloud;
     EXPECT_NO_THROW(no_cloud.orientConsistently(plamatrix::Matrix<Scalar, 3, 1>(0, 0, 1)));
 
     auto cloud = std::make_shared<Cloud>(1);
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> no_normals;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> no_normals;
     no_normals.setInputCloud(cloud);
     EXPECT_NO_THROW(no_normals.orientConsistently(plamatrix::Matrix<Scalar, 3, 1>(0, 0, 1)));
     EXPECT_FALSE(cloud->hasNormals());
@@ -217,8 +217,8 @@ TEST(NormalRefinementTest, GpuSmoothAndOrientUpdatesNormals)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(4, 3);
@@ -238,11 +238,11 @@ TEST(NormalRefinementTest, GpuSmoothAndOrientUpdatesNormals)
     cpu_cloud.setNormals(std::move(normals));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     tree->setInputCloud(gpu_cloud);
     tree->build();
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::GPU> nr;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::GPU> nr;
     nr.setInputCloud(gpu_cloud);
     nr.setSearchMethod(tree);
     nr.smooth(4);
@@ -269,8 +269,8 @@ TEST(NormalRefinementTest, GpuSmoothDoesNotRetainBatchKnnWorkspace)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(6, 3);
@@ -292,14 +292,14 @@ TEST(NormalRefinementTest, GpuSmoothDoesNotRetainBatchKnnWorkspace)
     cpu_cloud.setNormals(std::move(normals));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     tree->setInputCloud(gpu_cloud);
     tree->build();
 
     ASSERT_EQ(tree->gpuBatchQueryScalarCapacityForTesting(), 0u);
     ASSERT_EQ(tree->gpuBatchResultCapacityForTesting(), 0u);
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::GPU> nr;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::GPU> nr;
     nr.setInputCloud(gpu_cloud);
     nr.setSearchMethod(tree);
     nr.smooth(4);
@@ -316,8 +316,8 @@ TEST(NormalRefinementTest, GpuSmoothMatchesCpuForKGreaterThanPointCount)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
     using Matrix = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>;
 
     Matrix pts(2, 3);
@@ -334,20 +334,20 @@ TEST(NormalRefinementTest, GpuSmoothMatchesCpuForKGreaterThanPointCount)
     cpu_cloud->setNormals(std::move(normals));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     cpu_tree->setInputCloud(cpu_cloud);
     cpu_tree->build();
 
-    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     gpu_tree->setInputCloud(gpu_cloud);
     gpu_tree->build();
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::CPU> cpu_nr;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::CPU> cpu_nr;
     cpu_nr.setInputCloud(cpu_cloud);
     cpu_nr.setSearchMethod(cpu_tree);
     cpu_nr.smooth(10);
 
-    plapoint::NormalRefinement<Scalar, plamatrix::internal::Device::GPU> gpu_nr;
+    plapoint::NormalRefinement<Scalar, plamatrix::backend::v1::Device::GPU> gpu_nr;
     gpu_nr.setInputCloud(gpu_cloud);
     gpu_nr.setSearchMethod(gpu_tree);
     gpu_nr.smooth(10);

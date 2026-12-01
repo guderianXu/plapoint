@@ -7,7 +7,7 @@
 #include <limits>
 #include <stdexcept>
 #include <vector>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 namespace plapoint
 {
@@ -18,7 +18,7 @@ namespace
 
 template <typename Scalar>
 OpenClKnnResult knnSearchImpl(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& input,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& input,
     int requested_k)
 {
     if (requested_k <= 0 || requested_k > detail::maximumKnn)
@@ -93,14 +93,14 @@ OpenClKnnResult knnSearchImpl(
 } // namespace
 
 OpenClKnnResult knnSearch(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>& input,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>& input,
     int k)
 {
     return knnSearchImpl(input, k);
 }
 
 OpenClKnnResult knnSearch(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>& input,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>& input,
     int k)
 {
     return knnSearchImpl(input, k);

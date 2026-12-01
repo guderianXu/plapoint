@@ -137,7 +137,7 @@ for limits and lifetime rules.
 
 - C++17
 - CMake ≥ 3.21
-- [PlaMatrix](https://github.com/guderianXu/plamatrix) (math backend)
+- [PlaMatrix](https://github.com/guderianXu/plamatrix) ≥ 1.1 (math backend) with the installed `plamatrix/backend/v1/` integration headers
 - Eigen3 ≥ 3.3 (public PCL-compatible types)
 - CUDA Toolkit (optional, for CUDA kernels)
 - OpenCL SDK/loader and a GPU OpenCL driver (optional, for OpenCL C 1.2 kernels)

@@ -6,7 +6,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 namespace plapoint
 {
@@ -340,9 +340,9 @@ __global__ void radiusSearchKernel(
 } // namespace
 
 template <typename Scalar>
-plamatrix::internal::ResidentMatrix<plamatrix::Index>
+plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>
 GpuSpatialIndex<Scalar>::radiusCountAsync(
-    const plamatrix::internal::ResidentMatrix<Scalar>& queries,
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& queries,
     Scalar radius,
     int max_count,
     GpuSpatialQueryWorkspace<Scalar>& workspace,
@@ -351,7 +351,7 @@ GpuSpatialIndex<Scalar>::radiusCountAsync(
     detail::validateRadiusArguments(queries, radius, max_count, _cloudRevision);
     queries.validateContext(*_context);
     static_cast<void>(workspace);
-    plamatrix::internal::ResidentMatrix<plamatrix::Index> result(queries.rows(), 1, _context);
+    plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> result(queries.rows(), 1, _context);
     if (queries.rows() != 0)
     {
         const GridView<Scalar> grid{
@@ -368,7 +368,7 @@ GpuSpatialIndex<Scalar>::radiusCountAsync(
 
 template <typename Scalar>
 GpuRadiusSearchResult<Scalar> GpuSpatialIndex<Scalar>::radiusSearchAsync(
-    const plamatrix::internal::ResidentMatrix<Scalar>& queries,
+    const plamatrix::backend::v1::ResidentMatrix<Scalar>& queries,
     Scalar radius,
     int max_neighbors,
     GpuSpatialQueryWorkspace<Scalar>& workspace,
@@ -378,9 +378,9 @@ GpuRadiusSearchResult<Scalar> GpuSpatialIndex<Scalar>::radiusSearchAsync(
     queries.validateContext(*_context);
     auto& distance_keys = workspace.distanceKeys(queries.rows(), max_neighbors, _context);
     GpuRadiusSearchResult<Scalar> result{
-        plamatrix::internal::ResidentMatrix<plamatrix::Index>(queries.rows(), max_neighbors, _context),
-        plamatrix::internal::ResidentMatrix<Scalar>(queries.rows(), max_neighbors, _context),
-        plamatrix::internal::ResidentMatrix<plamatrix::Index>(queries.rows(), 1, _context)};
+        plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>(queries.rows(), max_neighbors, _context),
+        plamatrix::backend::v1::ResidentMatrix<Scalar>(queries.rows(), max_neighbors, _context),
+        plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>(queries.rows(), 1, _context)};
     if (queries.rows() != 0)
     {
         const GridView<Scalar> grid{
@@ -396,19 +396,19 @@ GpuRadiusSearchResult<Scalar> GpuSpatialIndex<Scalar>::radiusSearchAsync(
     return result;
 }
 
-template plamatrix::internal::ResidentMatrix<plamatrix::Index>
+template plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>
 GpuSpatialIndex<float>::radiusCountAsync(
-    const plamatrix::internal::ResidentMatrix<float>&,
+    const plamatrix::backend::v1::ResidentMatrix<float>&,
     float, int, GpuSpatialQueryWorkspace<float>&, cudaStream_t) const;
-template plamatrix::internal::ResidentMatrix<plamatrix::Index>
+template plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>
 GpuSpatialIndex<double>::radiusCountAsync(
-    const plamatrix::internal::ResidentMatrix<double>&,
+    const plamatrix::backend::v1::ResidentMatrix<double>&,
     double, int, GpuSpatialQueryWorkspace<double>&, cudaStream_t) const;
 template GpuRadiusSearchResult<float> GpuSpatialIndex<float>::radiusSearchAsync(
-    const plamatrix::internal::ResidentMatrix<float>&,
+    const plamatrix::backend::v1::ResidentMatrix<float>&,
     float, int, GpuSpatialQueryWorkspace<float>&, cudaStream_t) const;
 template GpuRadiusSearchResult<double> GpuSpatialIndex<double>::radiusSearchAsync(
-    const plamatrix::internal::ResidentMatrix<double>&,
+    const plamatrix::backend::v1::ResidentMatrix<double>&,
     double, int, GpuSpatialQueryWorkspace<double>&, cudaStream_t) const;
 
 } // namespace gpu

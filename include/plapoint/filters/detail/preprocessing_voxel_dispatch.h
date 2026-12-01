@@ -5,8 +5,8 @@ namespace plapoint::detail
 
 /// Downsample a CPU-owned point cloud using the requested device, returning CPU-owned output.
 template <typename Scalar>
-plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> voxelDownsample(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& input,
+plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> voxelDownsample(
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& input,
     Scalar leaf_x,
     Scalar leaf_y,
     Scalar leaf_z,
@@ -130,8 +130,8 @@ plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> voxelD
 
 /// Downsample a CPU-owned point cloud using cubic voxels and the requested device.
 template <typename Scalar>
-plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> voxelDownsample(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& input,
+plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> voxelDownsample(
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& input,
     Scalar leaf_size,
     ProcessingDevice device,
     ProcessingReport* report = nullptr)

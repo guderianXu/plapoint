@@ -3,7 +3,7 @@
 #include <plapoint/search/kdtree.h>
 #include <plapoint/core/point_cloud.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #include <cmath>
 
 #ifdef PLAPOINT_WITH_CUDA
@@ -22,7 +22,7 @@ static bool hasCudaDevice()
 TEST(NormalEstimationTest, PlaneNormals)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     // Points on the XY plane (z=0) => normals should be approximately (0,0,±1)
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(9, 3);
@@ -37,11 +37,11 @@ TEST(NormalEstimationTest, PlaneNormals)
         }
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> ne;
     ne.setInputCloud(cloud);
     ne.setSearchMethod(tree);
     ne.setKSearch(8);
@@ -89,18 +89,18 @@ TEST(NormalEstimationTest, AutoUsesCpuForSmallNeighborhoodWork)
 
 TEST(NormalEstimationTest, ThrowsIfNoInput)
 {
-    plapoint::MatrixNormalEstimation<float, plamatrix::internal::Device::CPU> ne;
+    plapoint::MatrixNormalEstimation<float, plamatrix::backend::v1::Device::CPU> ne;
     EXPECT_THROW(ne.compute(), std::runtime_error);
 }
 
 TEST(NormalEstimationTest, ThrowsIfNoSearchMethod)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto cloud = std::make_shared<Cloud>(1);
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> ne;
     ne.setInputCloud(cloud);
 
     EXPECT_THROW(ne.compute(), std::runtime_error);
@@ -109,14 +109,14 @@ TEST(NormalEstimationTest, ThrowsIfNoSearchMethod)
 TEST(NormalEstimationTest, EmptyInputReturnsEmptyNormals)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto cloud = std::make_shared<Cloud>(0);
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> ne;
     ne.setInputCloud(cloud);
     ne.setSearchMethod(tree);
     ne.setKSearch(3);
@@ -130,7 +130,7 @@ TEST(NormalEstimationTest, EmptyInputReturnsEmptyNormals)
 TEST(NormalEstimationTest, KGreaterThanPointCountLeavesSmallNeighborhoodNormalsZero)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     mat.operator()(0, 0) = 0.0f;
@@ -141,11 +141,11 @@ TEST(NormalEstimationTest, KGreaterThanPointCountLeavesSmallNeighborhoodNormalsZ
     mat.operator()(1, 2) = 0.0f;
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> ne;
     ne.setInputCloud(cloud);
     ne.setSearchMethod(tree);
     ne.setKSearch(8);
@@ -164,7 +164,7 @@ TEST(NormalEstimationTest, KGreaterThanPointCountLeavesSmallNeighborhoodNormalsZ
 TEST(NormalEstimationTest, DegenerateRepeatedNeighborhoodProducesFiniteNormal)
 {
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(3, 3);
     for (int i = 0; i < 3; ++i)
@@ -175,11 +175,11 @@ TEST(NormalEstimationTest, DegenerateRepeatedNeighborhoodProducesFiniteNormal)
     }
     auto cloud = std::make_shared<Cloud>(std::move(mat));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> ne;
     ne.setInputCloud(cloud);
     ne.setSearchMethod(tree);
     ne.setKSearch(3);
@@ -200,7 +200,7 @@ TEST(NormalEstimationTest, DegenerateRepeatedNeighborhoodProducesFiniteNormal)
 
 TEST(NormalEstimationTest, RejectsInvalidKSearch)
 {
-    plapoint::MatrixNormalEstimation<float, plamatrix::internal::Device::CPU> ne;
+    plapoint::MatrixNormalEstimation<float, plamatrix::backend::v1::Device::CPU> ne;
     EXPECT_THROW(ne.setKSearch(-1), std::invalid_argument);
     EXPECT_THROW(ne.setKSearch(0), std::invalid_argument);
     EXPECT_THROW(ne.setKSearch(2), std::invalid_argument);
@@ -215,8 +215,8 @@ TEST(NormalEstimationTest, GpuPlaneNormalsMatchCpuLayout)
     }
 
     using Scalar = float;
-    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using Cloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(9, 3);
     int idx = 0;
@@ -231,11 +231,11 @@ TEST(NormalEstimationTest, GpuPlaneNormalsMatchCpuLayout)
     Cloud cpu_cloud(std::move(mat));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud.toGpu());
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     tree->setInputCloud(gpu_cloud);
     tree->build();
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::GPU> ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::GPU> ne;
     ne.setInputCloud(gpu_cloud);
     ne.setSearchMethod(tree);
     ne.setKSearch(8);
@@ -255,8 +255,8 @@ TEST(NormalEstimationTest, GpuPlaneNormalsMatchCpuForEveryPoint)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(9, 3);
     int idx = 0;
@@ -271,20 +271,20 @@ TEST(NormalEstimationTest, GpuPlaneNormalsMatchCpuForEveryPoint)
     auto cpu_cloud = std::make_shared<CpuCloud>(std::move(mat));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     cpu_tree->setInputCloud(cpu_cloud);
     cpu_tree->build();
 
-    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     gpu_tree->setInputCloud(gpu_cloud);
     gpu_tree->build();
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> cpu_ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> cpu_ne;
     cpu_ne.setInputCloud(cpu_cloud);
     cpu_ne.setSearchMethod(cpu_tree);
     cpu_ne.setKSearch(8);
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::GPU> gpu_ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::GPU> gpu_ne;
     gpu_ne.setInputCloud(gpu_cloud);
     gpu_ne.setSearchMethod(gpu_tree);
     gpu_ne.setKSearch(8);
@@ -313,8 +313,8 @@ TEST(NormalEstimationTest, GpuMatchesCpuForKGreaterThanPointCount)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     auto mat = plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic>(2, 3);
     mat.operator()(0, 0) = 0.0f;
@@ -326,20 +326,20 @@ TEST(NormalEstimationTest, GpuMatchesCpuForKGreaterThanPointCount)
     auto cpu_cloud = std::make_shared<CpuCloud>(std::move(mat));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     cpu_tree->setInputCloud(cpu_cloud);
     cpu_tree->build();
 
-    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     gpu_tree->setInputCloud(gpu_cloud);
     gpu_tree->build();
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> cpu_ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> cpu_ne;
     cpu_ne.setInputCloud(cpu_cloud);
     cpu_ne.setSearchMethod(cpu_tree);
     cpu_ne.setKSearch(8);
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::GPU> gpu_ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::GPU> gpu_ne;
     gpu_ne.setInputCloud(gpu_cloud);
     gpu_ne.setSearchMethod(gpu_tree);
     gpu_ne.setKSearch(8);
@@ -364,8 +364,8 @@ TEST(NormalEstimationTest, GpuUsesHostFallbackForKAboveIndexedLimit)
     }
 
     using Scalar = float;
-    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>;
 
     plamatrix::Matrix<Scalar, plamatrix::Dynamic, plamatrix::Dynamic> points(40, 3);
     for (int index = 0; index < 40; ++index)
@@ -377,18 +377,18 @@ TEST(NormalEstimationTest, GpuUsesHostFallbackForKAboveIndexedLimit)
     auto cpu_cloud = std::make_shared<CpuCloud>(std::move(points));
     auto gpu_cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
 
-    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto cpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     cpu_tree->setInputCloud(cpu_cloud);
     cpu_tree->build();
-    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::GPU>>();
+    auto gpu_tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::GPU>>();
     gpu_tree->setInputCloud(gpu_cloud);
     gpu_tree->build();
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> cpu_estimator;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> cpu_estimator;
     cpu_estimator.setInputCloud(cpu_cloud);
     cpu_estimator.setSearchMethod(cpu_tree);
     cpu_estimator.setKSearch(33);
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::GPU> gpu_estimator;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::GPU> gpu_estimator;
     gpu_estimator.setInputCloud(gpu_cloud);
     gpu_estimator.setSearchMethod(gpu_tree);
     gpu_estimator.setKSearch(33);

@@ -3,7 +3,7 @@
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/mesh/height_grid.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <limits>
 #include <cstdint>

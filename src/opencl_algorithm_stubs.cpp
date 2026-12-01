@@ -3,7 +3,7 @@
 #include <plapoint/opencl/preprocessing.h>
 
 #include <stdexcept>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 namespace plapoint
 {
@@ -20,21 +20,21 @@ namespace
 } // namespace
 
 OpenClKnnResult knnSearch(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>&,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>&,
     int)
 {
     throwOpenClUnavailable();
 }
 
 OpenClKnnResult knnSearch(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>&,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>&,
     int)
 {
     throwOpenClUnavailable();
 }
 
-plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> voxelDownsample(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>&,
+plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> voxelDownsample(
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>&,
     float,
     float,
     float)
@@ -42,8 +42,8 @@ plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> voxelDo
     throwOpenClUnavailable();
 }
 
-plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU> voxelDownsample(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>&,
+plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU> voxelDownsample(
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>&,
     double,
     double,
     double)
@@ -52,7 +52,7 @@ plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU> voxelD
 }
 
 std::vector<std::uint8_t> statisticalOutlierKeepMask(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>&,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>&,
     int,
     float)
 {
@@ -60,7 +60,7 @@ std::vector<std::uint8_t> statisticalOutlierKeepMask(
 }
 
 std::vector<std::uint8_t> statisticalOutlierKeepMask(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>&,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>&,
     int,
     double)
 {
@@ -68,7 +68,7 @@ std::vector<std::uint8_t> statisticalOutlierKeepMask(
 }
 
 std::vector<std::uint8_t> radiusOutlierKeepMask(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>&,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>&,
     float,
     int)
 {
@@ -76,20 +76,20 @@ std::vector<std::uint8_t> radiusOutlierKeepMask(
 }
 
 std::vector<std::uint8_t> radiusOutlierKeepMask(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>&,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>&,
     double,
     int)
 {
     throwOpenClUnavailable();
 }
 
-plamatrix::MatrixXf estimateNormals(const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>&,
+plamatrix::MatrixXf estimateNormals(const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>&,
                                     int)
 {
     throwOpenClUnavailable();
 }
 
-plamatrix::MatrixXd estimateNormals(const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>&,
+plamatrix::MatrixXd estimateNormals(const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>&,
                                     int)
 {
     throwOpenClUnavailable();
@@ -101,14 +101,14 @@ std::uint64_t heightGridOpenClExecutionCount() noexcept
 }
 
 mesh::HeightGrid<float> buildHeightGrid(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>&,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>&,
     const mesh::HeightGridOptions<float>&)
 {
     throwOpenClUnavailable();
 }
 
 mesh::HeightGrid<double> buildHeightGrid(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>&,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>&,
     const mesh::HeightGridOptions<double>&)
 {
     throwOpenClUnavailable();

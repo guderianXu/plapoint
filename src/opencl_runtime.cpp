@@ -1,6 +1,6 @@
 #include <plapoint/opencl/opencl_runtime.h>
 
-#include <plamatrix/internal/opencl/runtime.h>
+#include <plamatrix/backend/v1/opencl_runtime.h>
 
 namespace plapoint
 {
@@ -10,7 +10,7 @@ namespace opencl
 std::vector<OpenClDeviceInfo> enumerateOpenClGpuDevices()
 {
     std::vector<OpenClDeviceInfo> result;
-    for (const auto& device : plamatrix::internal::opencl::enumerateOpenClGpuDevices())
+    for (const auto& device : plamatrix::backend::v1::opencl::enumerateOpenClGpuDevices())
     {
         result.push_back({
             device.index,
@@ -27,22 +27,22 @@ std::vector<OpenClDeviceInfo> enumerateOpenClGpuDevices()
 
 bool hasUsableOpenClDevice() noexcept
 {
-    return plamatrix::internal::opencl::hasUsableOpenClDevice();
+    return plamatrix::backend::v1::opencl::hasUsableOpenClDevice();
 }
 
 void requireUsableOpenClDevice()
 {
-    plamatrix::internal::opencl::requireUsableOpenClDevice();
+    plamatrix::backend::v1::opencl::requireUsableOpenClDevice();
 }
 
 std::string selectedOpenClDeviceName()
 {
-    return plamatrix::internal::opencl::selectedOpenClDeviceName();
+    return plamatrix::backend::v1::opencl::selectedOpenClDeviceName();
 }
 
 int selectedOpenClDeviceIndex() noexcept
 {
-    return plamatrix::internal::opencl::selectedOpenClDeviceIndex();
+    return plamatrix::backend::v1::opencl::selectedOpenClDeviceIndex();
 }
 
 } // namespace opencl

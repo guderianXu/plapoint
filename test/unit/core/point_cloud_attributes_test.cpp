@@ -1,10 +1,9 @@
 #include <gtest/gtest.h>
 #include <plapoint/core/point_cloud.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 #include <string>
 #include <utility>
 
@@ -23,14 +22,14 @@ static bool hasCudaDeviceForAttributes()
 
 TEST(PointCloudAttributesTest, NoColorsByDefault)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     EXPECT_FALSE(cloud.hasColors());
     EXPECT_EQ(cloud.colors(), nullptr);
 }
 
 TEST(PointCloudAttributesTest, SetColorsCopy)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::Matrix<uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(10, 3);
     colors.setConstant(128);
 
@@ -44,7 +43,7 @@ TEST(PointCloudAttributesTest, SetColorsCopy)
 
 TEST(PointCloudAttributesTest, SetColorsMove)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::Matrix<uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(10, 3);
     colors.operator()(0, 0) = 255;
 
@@ -56,21 +55,21 @@ TEST(PointCloudAttributesTest, SetColorsMove)
 
 TEST(PointCloudAttributesTest, SetColorsRejectsWrongSize)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::Matrix<uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(5, 3);
     EXPECT_THROW(cloud.setColors(colors), std::runtime_error);
 }
 
 TEST(PointCloudAttributesTest, NoIntensitiesByDefault)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     EXPECT_FALSE(cloud.hasIntensities());
     EXPECT_EQ(cloud.intensities(), nullptr);
 }
 
 TEST(PointCloudAttributesTest, SetIntensitiesCopy)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::Matrix<std::uint16_t, plamatrix::Dynamic, plamatrix::Dynamic> intensities(10, 1);
     intensities.setConstant(1024);
 
@@ -82,7 +81,7 @@ TEST(PointCloudAttributesTest, SetIntensitiesCopy)
 
 TEST(PointCloudAttributesTest, SetIntensitiesMove)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::Matrix<std::uint16_t, plamatrix::Dynamic, plamatrix::Dynamic> intensities(10, 1);
     intensities.operator()(0, 0) = 65535;
 
@@ -94,7 +93,7 @@ TEST(PointCloudAttributesTest, SetIntensitiesMove)
 
 TEST(PointCloudAttributesTest, SetIntensitiesRejectsWrongSize)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::Matrix<std::uint16_t, plamatrix::Dynamic, plamatrix::Dynamic> wrong_rows(5, 1);
     plamatrix::Matrix<std::uint16_t, plamatrix::Dynamic, plamatrix::Dynamic> wrong_cols(10, 2);
 
@@ -106,7 +105,7 @@ TEST(PointCloudAttributesTest, CopySettersOwnIndependentAttributeStorage)
 {
     using Matrix = plamatrix::MatrixXf;
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
 
     Matrix normals(3, 3);
     normals.setConstant(0.0f);
@@ -174,7 +173,7 @@ TEST(PointCloudAttributesTest, CopySettersPreserveEmptyAttributeShapes)
 {
     using Matrix = plamatrix::MatrixXf;
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud;
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud;
     Matrix normals(0, 3);
     plamatrix::Matrix<uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(0, 3);
     plamatrix::Matrix<std::uint16_t, plamatrix::Dynamic, plamatrix::Dynamic> intensities(0, 1);
@@ -216,7 +215,7 @@ TEST(PointCloudAttributesTest, CopySettersPreserveEmptyAttributeShapes)
 
 TEST(PointCloudAttributesTest, SetNamedScalarFields)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::MatrixXf fields(3, 2);
     fields.operator()(0, 0) = 0.1f;
     fields.operator()(1, 0) = 0.2f;
@@ -238,7 +237,7 @@ TEST(PointCloudAttributesTest, SetNamedScalarFields)
 
 TEST(PointCloudAttributesTest, SetNamedScalarFieldsRejectsBadShapeAndNames)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::MatrixXf wrongRows(2, 1);
     plamatrix::MatrixXf wrongCols(3, 2);
     plamatrix::MatrixXf ok(3, 1);
@@ -252,14 +251,14 @@ TEST(PointCloudAttributesTest, SetNamedScalarFieldsRejectsBadShapeAndNames)
 
 TEST(PointCloudAttributesTest, NoTextureCoordsByDefault)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     EXPECT_FALSE(cloud.hasTextureCoords());
     EXPECT_EQ(cloud.textureCoords(), nullptr);
 }
 
 TEST(PointCloudAttributesTest, SetTextureCoords)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::MatrixXf tex(10, 2);
     tex.operator()(0, 0) = 0.5f;
     tex.operator()(0, 1) = 0.75f;
@@ -273,21 +272,21 @@ TEST(PointCloudAttributesTest, SetTextureCoords)
 
 TEST(PointCloudAttributesTest, SetTextureCoordsRejectsWrongSize)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::MatrixXf tex(10, 3);
     EXPECT_THROW(cloud.setTextureCoords(tex), std::runtime_error);
 }
 
 TEST(PointCloudAttributesTest, NoFacesByDefault)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     EXPECT_FALSE(cloud.hasFaces());
     EXPECT_EQ(cloud.faces(), nullptr);
 }
 
 TEST(PointCloudAttributesTest, SetFaces)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces(2, 3);
     faces.operator()(0, 0) = 0;
     faces.operator()(0, 1) = 1;
@@ -307,7 +306,7 @@ TEST(PointCloudAttributesTest, SetFaces)
 
 TEST(PointCloudAttributesTest, SetFacesWithTextureIndices)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces(1, 3);
     faces.operator()(0, 0) = 0;
     faces.operator()(0, 1) = 1;
@@ -330,14 +329,14 @@ TEST(PointCloudAttributesTest, SetFacesWithTextureIndices)
 
 TEST(PointCloudAttributesTest, SetFacesRejectsNonNx3)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces(2, 2);
     EXPECT_THROW(cloud.setFaces(faces), std::runtime_error);
 }
 
 TEST(PointCloudAttributesTest, SetFacesRejectsOutOfRangeVertexIndex)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces(1, 3);
     faces.operator()(0, 0) = 0;
     faces.operator()(0, 1) = 1;
@@ -348,7 +347,7 @@ TEST(PointCloudAttributesTest, SetFacesRejectsOutOfRangeVertexIndex)
 
 TEST(PointCloudAttributesTest, SetFacesRejectsNegativeVertexIndex)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces(1, 3);
     faces.operator()(0, 0) = 0;
     faces.operator()(0, 1) = -1;
@@ -359,7 +358,7 @@ TEST(PointCloudAttributesTest, SetFacesRejectsNegativeVertexIndex)
 
 TEST(PointCloudAttributesTest, SetFaceTextureIndicesRejectsMismatchedFaceCount)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(4);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(4);
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces(1, 3);
     faces.operator()(0, 0) = 0;
     faces.operator()(0, 1) = 1;
@@ -374,7 +373,7 @@ TEST(PointCloudAttributesTest, SetFaceTextureIndicesRejectsMismatchedFaceCount)
 
 TEST(PointCloudAttributesTest, SetFaceTextureIndicesRejectsNonNx3)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(4);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(4);
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces(1, 3);
     faces.operator()(0, 0) = 0;
     faces.operator()(0, 1) = 1;
@@ -393,7 +392,7 @@ TEST(PointCloudAttributesTest, SetFaceTextureIndicesRejectsNonNx3)
 
 TEST(PointCloudAttributesTest, SetFaceTextureIndicesRejectsMissingTextureCoords)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(4);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(4);
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces(1, 3);
     faces.operator()(0, 0) = 0;
     faces.operator()(0, 1) = 1;
@@ -408,7 +407,7 @@ TEST(PointCloudAttributesTest, SetFaceTextureIndicesRejectsMissingTextureCoords)
 
 TEST(PointCloudAttributesTest, SetFaceTextureIndicesRejectsOutOfRangeTextureIndex)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(4);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(4);
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces(1, 3);
     faces.operator()(0, 0) = 0;
     faces.operator()(0, 1) = 1;
@@ -429,7 +428,7 @@ TEST(PointCloudAttributesTest, SetFaceTextureIndicesRejectsOutOfRangeTextureInde
 
 TEST(PointCloudAttributesTest, ReplacingFacesRevalidatesFaceTextureIndices)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(4);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(4);
     plamatrix::MatrixXf tex(4, 2);
     tex.setConstant(0.0f);
     cloud.setTextureCoords(std::move(tex));
@@ -453,7 +452,7 @@ TEST(PointCloudAttributesTest, ReplacingFacesRevalidatesFaceTextureIndices)
 
 TEST(PointCloudAttributesTest, ReplacingTextureCoordsRevalidatesFaceTextureIndices)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(4);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(4);
     plamatrix::MatrixXf tex(4, 2);
     tex.setConstant(0.0f);
     cloud.setTextureCoords(std::move(tex));
@@ -477,7 +476,7 @@ TEST(PointCloudAttributesTest, ReplacingTextureCoordsRevalidatesFaceTextureIndic
 
 TEST(PointCloudAttributesTest, PublicValidationRejectsAttributeShapeChangedThroughMutableAlias)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::Matrix<std::uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors(3, 3);
     colors.setConstant(0);
     cloud.setColors(std::move(colors));
@@ -490,26 +489,26 @@ TEST(PointCloudAttributesTest, PublicValidationRejectsAttributeShapeChangedThrou
 
 TEST(PointCloudAttributesTest, MaterialLibraryFileEmptyByDefault)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     EXPECT_TRUE(cloud.materialLibraryFile().empty());
 }
 
 TEST(PointCloudAttributesTest, SetMaterialLibraryFile)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     cloud.setMaterialLibraryFile("materials.mtl");
     EXPECT_EQ(cloud.materialLibraryFile(), "materials.mtl");
 }
 
 TEST(PointCloudAttributesTest, TextureImageFileEmptyByDefault)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     EXPECT_TRUE(cloud.textureImageFile().empty());
 }
 
 TEST(PointCloudAttributesTest, SetTextureImageFile)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(10);
     cloud.setTextureImageFile("diffuse.png");
     EXPECT_EQ(cloud.textureImageFile(), "diffuse.png");
 }
@@ -522,7 +521,7 @@ TEST(PointCloudAttributesTest, CpuGpuRoundtripPreservesOptionalAttributes)
         GTEST_SKIP() << "No CUDA device, skipping point-cloud attribute transfer test";
     }
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     for (int i = 0; i < 3; ++i)
     {
         cloud.points().operator()(i, 0) = static_cast<float>(i);
@@ -620,32 +619,32 @@ TEST(PointCloudAttributesTest, GpuCopySettersOwnIndependentDeviceStorage)
 
     using CpuMatrix = plamatrix::MatrixXf;
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cpu_cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cpu_cloud(3);
     auto cloud = cpu_cloud.toGpu();
 
     CpuMatrix normals_cpu(3, 3);
     normals_cpu.setConstant(0.0f);
     normals_cpu.operator()(2, 2) = 1.0f;
-    auto normals = plamatrix::internal::ResidentMatrix<float>::copyFrom(normals_cpu, cloud.executionContext());
+    auto normals = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(normals_cpu, cloud.executionContext());
     cloud.setNormals(std::as_const(normals));
 
     plamatrix::Matrix<uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors_cpu(3, 3);
     colors_cpu.setConstant(0);
     colors_cpu.operator()(2, 1) = 80;
-    auto colors = plamatrix::internal::ResidentMatrix<uint8_t>::copyFrom(colors_cpu, cloud.executionContext());
+    auto colors = plamatrix::backend::v1::ResidentMatrix<uint8_t>::copyFrom(colors_cpu, cloud.executionContext());
     cloud.setColors(std::as_const(colors));
 
     plamatrix::Matrix<std::uint16_t, plamatrix::Dynamic, plamatrix::Dynamic> intensities_cpu(3, 1);
     intensities_cpu.setConstant(0);
     intensities_cpu.operator()(2, 0) = 4096;
     auto intensities =
-        plamatrix::internal::ResidentMatrix<std::uint16_t>::copyFrom(intensities_cpu, cloud.executionContext());
+        plamatrix::backend::v1::ResidentMatrix<std::uint16_t>::copyFrom(intensities_cpu, cloud.executionContext());
     cloud.setIntensities(std::as_const(intensities));
 
     CpuMatrix scalar_fields_cpu(3, 1);
     scalar_fields_cpu.setConstant(0.0f);
     scalar_fields_cpu.operator()(1, 0) = 0.75f;
-    auto scalar_fields = plamatrix::internal::ResidentMatrix<float>::copyFrom(
+    auto scalar_fields = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(
         scalar_fields_cpu, cloud.executionContext());
     cloud.setScalarFields({"confidence"}, std::as_const(scalar_fields));
 
@@ -653,21 +652,21 @@ TEST(PointCloudAttributesTest, GpuCopySettersOwnIndependentDeviceStorage)
     texture_coords_cpu.setConstant(0.0f);
     texture_coords_cpu.operator()(2, 1) = 0.6f;
     auto texture_coords =
-        plamatrix::internal::ResidentMatrix<float>::copyFrom(texture_coords_cpu, cloud.executionContext());
+        plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(texture_coords_cpu, cloud.executionContext());
     cloud.setTextureCoords(std::as_const(texture_coords));
 
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces_cpu(1, 3);
     faces_cpu.operator()(0, 0) = 0;
     faces_cpu.operator()(0, 1) = 1;
     faces_cpu.operator()(0, 2) = 2;
-    auto faces = plamatrix::internal::ResidentMatrix<int>::copyFrom(faces_cpu, cloud.executionContext());
+    auto faces = plamatrix::backend::v1::ResidentMatrix<int>::copyFrom(faces_cpu, cloud.executionContext());
     cloud.setFaces(std::as_const(faces));
 
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> face_texture_indices_cpu(1, 3);
     face_texture_indices_cpu.operator()(0, 0) = 2;
     face_texture_indices_cpu.operator()(0, 1) = 1;
     face_texture_indices_cpu.operator()(0, 2) = 0;
-    auto face_texture_indices = plamatrix::internal::ResidentMatrix<int>::copyFrom(
+    auto face_texture_indices = plamatrix::backend::v1::ResidentMatrix<int>::copyFrom(
         face_texture_indices_cpu, cloud.executionContext());
     cloud.setFaceTextureIndices(std::as_const(face_texture_indices));
 
@@ -714,27 +713,27 @@ TEST(PointCloudAttributesTest, GpuCopySettersPreserveEmptyAttributeShapes)
 
     using CpuMatrix = plamatrix::MatrixXf;
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cpu_cloud;
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cpu_cloud;
     auto cloud = cpu_cloud.toGpu();
 
     CpuMatrix normals_cpu(0, 3);
-    auto normals = plamatrix::internal::ResidentMatrix<float>::copyFrom(normals_cpu, cloud.executionContext());
+    auto normals = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(normals_cpu, cloud.executionContext());
     plamatrix::Matrix<uint8_t, plamatrix::Dynamic, plamatrix::Dynamic> colors_cpu(0, 3);
-    auto colors = plamatrix::internal::ResidentMatrix<uint8_t>::copyFrom(colors_cpu, cloud.executionContext());
+    auto colors = plamatrix::backend::v1::ResidentMatrix<uint8_t>::copyFrom(colors_cpu, cloud.executionContext());
     plamatrix::Matrix<std::uint16_t, plamatrix::Dynamic, plamatrix::Dynamic> intensities_cpu(0, 1);
     auto intensities =
-        plamatrix::internal::ResidentMatrix<std::uint16_t>::copyFrom(intensities_cpu, cloud.executionContext());
+        plamatrix::backend::v1::ResidentMatrix<std::uint16_t>::copyFrom(intensities_cpu, cloud.executionContext());
     CpuMatrix scalar_fields_cpu(0, 1);
-    auto scalar_fields = plamatrix::internal::ResidentMatrix<float>::copyFrom(
+    auto scalar_fields = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(
         scalar_fields_cpu, cloud.executionContext());
     CpuMatrix texture_coords_cpu(0, 2);
     auto texture_coords =
-        plamatrix::internal::ResidentMatrix<float>::copyFrom(texture_coords_cpu, cloud.executionContext());
+        plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(texture_coords_cpu, cloud.executionContext());
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> faces_cpu(0, 3);
-    auto faces = plamatrix::internal::ResidentMatrix<int>::copyFrom(faces_cpu, cloud.executionContext());
+    auto faces = plamatrix::backend::v1::ResidentMatrix<int>::copyFrom(faces_cpu, cloud.executionContext());
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> face_texture_indices_cpu(0, 3);
     auto face_texture_indices =
-        plamatrix::internal::ResidentMatrix<int>::copyFrom(face_texture_indices_cpu, cloud.executionContext());
+        plamatrix::backend::v1::ResidentMatrix<int>::copyFrom(face_texture_indices_cpu, cloud.executionContext());
 
     cloud.setNormals(std::as_const(normals));
     cloud.setColors(std::as_const(colors));
@@ -775,7 +774,7 @@ TEST(PointCloudAttributesTest, ToGpuRejectsMutableInvalidFaceTextureIndices)
         GTEST_SKIP() << "No CUDA device, skipping point-cloud validation transfer test";
     }
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::MatrixXf texture_coords(3, 2);
     texture_coords.setConstant(0.0f);
     cloud.setTextureCoords(std::move(texture_coords));
@@ -804,7 +803,7 @@ TEST(PointCloudAttributesTest, ToGpuRejectsMutableInvalidPointShapeBeforeTransfe
         GTEST_SKIP() << "No CUDA device, skipping point-cloud validation transfer test";
     }
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     cloud.points() = plamatrix::MatrixXf(3, 4);
 
     try
@@ -825,7 +824,7 @@ TEST(PointCloudAttributesTest, ToGpuRejectsMutableInvalidFaceTextureShape)
         GTEST_SKIP() << "No CUDA device, skipping point-cloud validation transfer test";
     }
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::MatrixXf texture_coords(3, 2);
     texture_coords.setConstant(0.0f);
     cloud.setTextureCoords(std::move(texture_coords));
@@ -852,7 +851,7 @@ TEST(PointCloudAttributesTest, ToCpuRejectsMutableInvalidGpuFaceTextureIndices)
         GTEST_SKIP() << "No CUDA device, skipping point-cloud validation transfer test";
     }
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::MatrixXf texture_coords(3, 2);
     texture_coords.setConstant(0.0f);
     cloud.setTextureCoords(std::move(texture_coords));
@@ -872,7 +871,7 @@ TEST(PointCloudAttributesTest, ToCpuRejectsMutableInvalidGpuFaceTextureIndices)
     auto gpu_cloud = cloud.toGpu();
     auto invalid_indices = gpu_cloud.faceTextureIndices()->toHostMatrix();
     invalid_indices(0, 1) = 3;
-    *gpu_cloud.faceTextureIndices() = plamatrix::internal::ResidentMatrix<int>::copyFrom(
+    *gpu_cloud.faceTextureIndices() = plamatrix::backend::v1::ResidentMatrix<int>::copyFrom(
         invalid_indices, gpu_cloud.executionContext());
 
     EXPECT_THROW((void)gpu_cloud.toCpu(), std::out_of_range);
@@ -885,7 +884,7 @@ TEST(PointCloudAttributesTest, ToCpuRejectsMutableInvalidGpuFaceTextureShape)
         GTEST_SKIP() << "No CUDA device, skipping point-cloud validation transfer test";
     }
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     plamatrix::MatrixXf texture_coords(3, 2);
     texture_coords.setConstant(0.0f);
     cloud.setTextureCoords(std::move(texture_coords));
@@ -902,7 +901,7 @@ TEST(PointCloudAttributesTest, ToCpuRejectsMutableInvalidGpuFaceTextureShape)
     plamatrix::Matrix<int, plamatrix::Dynamic, plamatrix::Dynamic> invalid_host_indices(1, 2);
     invalid_host_indices.setZero();
     auto invalid_face_texture_indices =
-        plamatrix::internal::ResidentMatrix<int>::copyFrom(invalid_host_indices, gpu_cloud.executionContext());
+        plamatrix::backend::v1::ResidentMatrix<int>::copyFrom(invalid_host_indices, gpu_cloud.executionContext());
     *gpu_cloud.faceTextureIndices() = std::move(invalid_face_texture_indices);
 
     EXPECT_THROW((void)gpu_cloud.toCpu(), std::runtime_error);
@@ -915,9 +914,9 @@ TEST(PointCloudAttributesTest, ToCpuRejectsMutableInvalidGpuPointShapeBeforeTran
         GTEST_SKIP() << "No CUDA device, skipping point-cloud validation transfer test";
     }
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(3);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(3);
     auto gpu_cloud = cloud.toGpu();
-    gpu_cloud.points() = plamatrix::internal::ResidentMatrix<float>(
+    gpu_cloud.points() = plamatrix::backend::v1::ResidentMatrix<float>(
         3, 4, gpu_cloud.executionContext());
 
     try
@@ -933,12 +932,12 @@ TEST(PointCloudAttributesTest, ToCpuRejectsMutableInvalidGpuPointShapeBeforeTran
 
 TEST(PointCloudAttributesTest, GpuCloudRejectsCpuResidentContext)
 {
-    auto context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cpu, 0});
+    auto context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cpu, 0});
     plamatrix::MatrixXf host_points(1, 3);
     host_points.setZero();
-    auto resident_points = plamatrix::internal::ResidentMatrix<float>::copyFrom(host_points, context);
+    auto resident_points = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(host_points, context);
 
-    EXPECT_THROW((plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>(
+    EXPECT_THROW((plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>(
         std::move(resident_points), context)), std::invalid_argument);
 }
 #endif

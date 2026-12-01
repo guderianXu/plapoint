@@ -1,6 +1,6 @@
 #pragma once
 
-#include <plamatrix/internal/opencl/runtime.h>
+#include <plamatrix/backend/v1/opencl_runtime.h>
 
 namespace plapoint
 {
@@ -9,8 +9,8 @@ namespace opencl
 namespace detail
 {
 
-using ::plamatrix::internal::opencl::checkOpenCl;
-using ::plamatrix::internal::opencl::OpenClRuntime;
+using ::plamatrix::backend::v1::opencl::checkOpenCl;
+using ::plamatrix::backend::v1::opencl::OpenClRuntime;
 
 } // namespace detail
 } // namespace opencl

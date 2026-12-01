@@ -13,7 +13,7 @@
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/geometry_cloud.h>
 #include <plapoint/core/processing_policy.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 namespace plapoint::mesh
 {

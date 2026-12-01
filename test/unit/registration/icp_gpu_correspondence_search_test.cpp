@@ -1,8 +1,7 @@
 #include "icp_gpu_path_test_support.h"
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #ifdef PLAPOINT_WITH_CUDA
 
@@ -12,10 +11,10 @@ TEST(ICPGpuPathTest, CorrespondenceStatsAllowOmittedIndexOutput)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
-    auto source = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
-    auto target = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto source = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto target = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
 
     plapoint::gpu::resetIcpFullDistanceEvaluationCountForTesting();
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
@@ -48,10 +47,10 @@ TEST(ICPGpuPathTest, CorrespondenceStatsStillWriteRequestedIndexOutput)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
-    auto source = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
-    auto target = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto source = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto target = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
     plapoint::gpu::DeviceBuffer<int> indices(static_cast<std::size_t>(source.rows()));
 
     plapoint::gpu::resetIcpFullDistanceEvaluationCountForTesting();
@@ -85,10 +84,10 @@ TEST(ICPGpuPathTest, CorrespondenceStatsReportsDegenerateGeometry)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
-    auto source = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeCollinearPoints(), matrix_context);
-    auto target = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeCollinearPoints(), matrix_context);
+    auto source = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeCollinearPoints(), matrix_context);
+    auto target = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeCollinearPoints(), matrix_context);
 
     const auto stats = plapoint::gpu::computeIcpCorrespondenceStatsColumnMajor(
         source.data(),
@@ -109,13 +108,13 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSkipsRedundantOuterLowerTriangleAccumula
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     auto source_cpu = makeNonCollinearPoints();
     auto target_cpu = makeTranslatedNonCollinearPoints(source_cpu, 0.1f, 0.2f, 0.3f);
     const auto expected = makeMatchedStats(source_cpu, target_cpu);
-    auto source = plamatrix::internal::ResidentMatrix<float>::copyFrom(source_cpu, matrix_context);
-    auto target = plamatrix::internal::ResidentMatrix<float>::copyFrom(target_cpu, matrix_context);
+    auto source = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source_cpu, matrix_context);
+    auto target = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target_cpu, matrix_context);
 
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     plapoint::gpu::resetIcpOuterLowerTriangleAccumulationCountForTesting();
@@ -146,7 +145,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsFindsNearestTargetsPastFirstTile)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(3, 3);
     source.operator()(0, 0) = -3.0f;
@@ -177,8 +176,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsFindsNearestTargetsPastFirstTile)
         target.operator()(target_row, 2) = source.operator()(row, 2);
     }
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::DeviceBuffer<int> indices(static_cast<std::size_t>(source.rows()));
 
     const auto stats = plapoint::gpu::computeIcpCorrespondenceStatsColumnMajor(
@@ -210,7 +209,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsPrunesFarTargetsBeforeFullDistanceEvalua
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -231,8 +230,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsPrunesFarTargetsBeforeFullDistanceEvalua
         target.operator()(row, 2) = 1000.0f;
     }
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpFullDistanceEvaluationCountForTesting();
     const auto stats = plapoint::gpu::computeIcpCorrespondenceStatsColumnMajor(
@@ -253,7 +252,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSkipsFarTargetTilesBeforeCandidateLoop)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -272,8 +271,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSkipsFarTargetTilesBeforeCandidateLoop)
     target.operator()(0, 1) = 0.0f;
     target.operator()(0, 2) = 0.0f;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::DeviceBuffer<int> indices(static_cast<std::size_t>(source.rows()));
 
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
@@ -297,7 +296,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsStopsNonSpatialScanAfterExactMatchWhenIn
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -315,8 +314,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsStopsNonSpatialScanAfterExactMatchWhenIn
     target.operator()(2, 1) = 0.0f;
     target.operator()(2, 2) = 0.0f;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
     plapoint::gpu::resetIcpFullDistanceEvaluationCountForTesting();
@@ -357,7 +356,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsPrecomputesFiniteRadiusTargetTileBoundsO
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     constexpr int point_count = 257;
     plamatrix::MatrixXf source(point_count, 3);
@@ -379,8 +378,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsPrecomputesFiniteRadiusTargetTileBoundsO
     target.operator()(0, 1) = 0.0f;
     target.operator()(0, 2) = 0.0f;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpTargetTileBoundComputationCountForTesting();
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
@@ -403,7 +402,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsReusesFiniteRadiusTargetTileBoundsForSam
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     constexpr int point_count = 257;
     plamatrix::MatrixXf source(point_count, 3);
@@ -425,8 +424,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsReusesFiniteRadiusTargetTileBoundsForSam
     target.operator()(0, 1) = 0.0f;
     target.operator()(0, 2) = 0.0f;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpTargetTileBoundComputationCountForTesting();
@@ -460,7 +459,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsUsesFiniteRadiusSpatialGridCandidates)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -479,8 +478,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsUsesFiniteRadiusSpatialGridCandidates)
         target.operator()(i, 2) = 1000.0f;
     }
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
@@ -546,7 +545,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSpatialGridSkipsNonFiniteTargetInSaturat
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     constexpr float saturated_cell_value = 2147483648.0f;
     plamatrix::MatrixXf source(1, 3);
@@ -562,8 +561,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSpatialGridSkipsNonFiniteTargetInSaturat
     target.operator()(1, 1) = saturated_cell_value;
     target.operator()(1, 2) = saturated_cell_value;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::DeviceBuffer<int> indices(1);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
@@ -591,7 +590,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsBatchesSpatialGridNeighborLookupsByXY)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -616,8 +615,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsBatchesSpatialGridNeighborLookupsByXY)
     }
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpGridCellLookupCountForTesting();
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
@@ -640,7 +639,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsUsesDirectSpatialGridCellLookupForCompac
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -665,8 +664,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsUsesDirectSpatialGridCellLookupForCompac
     }
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpGridCellLookupCountForTesting();
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
@@ -690,7 +689,7 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupIgnoresNonFiniteTargetSentinelForCom
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -718,8 +717,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupIgnoresNonFiniteTargetSentinelForCom
     }
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpDirectSpatialGridKernelLaunchCountForTesting();
     plapoint::gpu::resetIcpDirectSpatialGridTargetPointBoundsFallbackCountForTesting();
@@ -748,7 +747,7 @@ TEST(ICPGpuPathTest, ResidualStatsUsesDirectSpatialGridCellLookupForCompactTarge
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -773,8 +772,8 @@ TEST(ICPGpuPathTest, ResidualStatsUsesDirectSpatialGridCellLookupForCompactTarge
     }
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpGridCellLookupCountForTesting();
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
@@ -813,7 +812,7 @@ TEST(ICPGpuPathTest, TransformResidualStatsUsesDirectSpatialGridCellLookupForCom
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -839,10 +838,10 @@ TEST(ICPGpuPathTest, TransformResidualStatsUsesDirectSpatialGridCellLookupForCom
     target = padTargetWithNonFiniteRows(target);
 
     auto identity = makeTranslationTransform(0.0f, 0.0f, 0.0f);
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
 
     plapoint::gpu::resetIcpGridCellLookupCountForTesting();
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
@@ -868,15 +867,15 @@ TEST(ICPGpuPathTest, TransformResidualStatsSnapshotSeedsSameIndexWhenOutputAlias
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     auto source = makeNonCollinearPoints();
     auto target = makeTranslatedNonCollinearPoints(source, 0.1f, -0.05f, 0.025f);
     auto transform = makeTranslationTransform(0.1f, -0.05f, 0.025f);
     target = padTargetWithNonFiniteRows(target);
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
-    auto transform_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(transform, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto transform_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(transform, matrix_context);
 
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     const auto seed_stats = plapoint::gpu::computeIcpCorrespondenceStatsColumnMajor(
@@ -920,7 +919,7 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupUsesSpecializedKernelLaunches)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -945,8 +944,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupUsesSpecializedKernelLaunches)
     }
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpDirectSpatialGridKernelLaunchCountForTesting();
@@ -974,8 +973,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupUsesSpecializedKernelLaunches)
     EXPECT_EQ(plapoint::gpu::icpDirectSpatialGridKernelLaunchCountForTesting(), 1);
 
     auto identity = makeTranslationTransform(0.0f, 0.0f, 0.0f);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::resetIcpDirectSpatialGridKernelLaunchCountForTesting();
     const auto transform_residual_stats = plapoint::gpu::transformPointsAndComputeIcpResidualStatsColumnMajor(
         identity_gpu.data(),
@@ -996,7 +995,7 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupSpecializationSkipsActiveGuard)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -1021,8 +1020,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupSpecializationSkipsActiveGuard)
     }
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpDirectGridLookupActiveGuardCountForTesting();
@@ -1050,8 +1049,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupSpecializationSkipsActiveGuard)
     EXPECT_EQ(plapoint::gpu::icpDirectGridLookupActiveGuardCountForTesting(), 0ull);
 
     auto identity = makeTranslationTransform(0.0f, 0.0f, 0.0f);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::resetIcpDirectGridLookupActiveGuardCountForTesting();
     const auto transform_residual_stats = plapoint::gpu::transformPointsAndComputeIcpResidualStatsColumnMajor(
         identity_gpu.data(),
@@ -1072,7 +1071,7 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupSpecializationSkipsXyBaseGuard)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -1097,8 +1096,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupSpecializationSkipsXyBaseGuard)
     }
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpDirectGridLookupXyBaseGuardCountForTesting();
@@ -1126,8 +1125,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupSpecializationSkipsXyBaseGuard)
     EXPECT_EQ(plapoint::gpu::icpDirectGridLookupXyBaseGuardCountForTesting(), 0ull);
 
     auto identity = makeTranslationTransform(0.0f, 0.0f, 0.0f);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::resetIcpDirectGridLookupXyBaseGuardCountForTesting();
     const auto transform_residual_stats = plapoint::gpu::transformPointsAndComputeIcpResidualStatsColumnMajor(
         identity_gpu.data(),
@@ -1148,7 +1147,7 @@ TEST(ICPGpuPathTest, SpatialGridExactMatchChecksCenterZCellBeforeAdjacentZCells)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -1164,8 +1163,8 @@ TEST(ICPGpuPathTest, SpatialGridExactMatchChecksCenterZCellBeforeAdjacentZCells)
     target.operator()(1, 2) = 0.0f;
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
@@ -1207,8 +1206,8 @@ TEST(ICPGpuPathTest, SpatialGridExactMatchChecksCenterZCellBeforeAdjacentZCells)
     EXPECT_EQ(plapoint::gpu::icpDirectGridLookupLinearGuardCountForTesting(), 0ull);
 
     auto identity = makeTranslationTransform(0.0f, 0.0f, 0.0f);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
     plapoint::gpu::resetIcpGridCellOffsetCountForTesting();
     plapoint::gpu::resetIcpGridCellCenterMinDistanceCountForTesting();
@@ -1236,7 +1235,7 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupChecksXYRangeOnceForNeighborZColumn)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.5f;
@@ -1249,8 +1248,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupChecksXYRangeOnceForNeighborZColumn)
     target.operator()(0, 2) = 1.01f;
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpDirectGridLookupXyCheckCountForTesting();
@@ -1288,8 +1287,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupChecksXYRangeOnceForNeighborZColumn)
     EXPECT_EQ(plapoint::gpu::icpGridCellNeighborXyDistanceCountForTesting(), 0ull);
 
     auto identity = makeTranslationTransform(0.0f, 0.0f, 0.0f);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::resetIcpDirectGridLookupXyCheckCountForTesting();
     plapoint::gpu::resetIcpGridCellNeighborMinDistanceCountForTesting();
     plapoint::gpu::resetIcpGridCellNeighborXyDistanceCountForTesting();
@@ -1315,7 +1314,7 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupPrunesXYBeforeBaseLookup)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.2f;
@@ -1340,8 +1339,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupPrunesXYBeforeBaseLookup)
     }
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpDirectGridLookupXyCheckCountForTesting();
@@ -1371,8 +1370,8 @@ TEST(ICPGpuPathTest, SpatialGridDirectLookupPrunesXYBeforeBaseLookup)
     EXPECT_EQ(plapoint::gpu::icpDirectGridLookupXyCheckCountForTesting(), 1ull);
 
     auto identity = makeTranslationTransform(0.0f, 0.0f, 0.0f);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::resetIcpDirectGridLookupXyCheckCountForTesting();
     const auto transform_residual_stats = plapoint::gpu::transformPointsAndComputeIcpResidualStatsColumnMajor(
         identity_gpu.data(),
@@ -1394,7 +1393,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsKeepsSparseUniqueCellRangeOnLowerBoundPa
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -1412,8 +1411,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsKeepsSparseUniqueCellRangeOnLowerBoundPa
     target.operator()(0, 0) = 2000.0f;
     target.operator()(target_count - 1, 0) = 2000.0f;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpGridCellLookupCountForTesting();
     plapoint::gpu::resetIcpGridCellCenterMinDistanceCountForTesting();
@@ -1450,8 +1449,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsKeepsSparseUniqueCellRangeOnLowerBoundPa
     EXPECT_EQ(plapoint::gpu::icpGridCellCenterMinDistanceCountForTesting(), 0ull);
 
     auto identity = makeTranslationTransform(0.0f, 0.0f, 0.0f);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::resetIcpGridCellLookupCountForTesting();
     plapoint::gpu::resetIcpGridCellCenterMinDistanceCountForTesting();
     plapoint::gpu::IcpCorrespondenceStatsWorkspace transform_residual_workspace;
@@ -1477,7 +1476,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsPrunesSpatialGridXYLookupsBeforeSearch)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.01f;
@@ -1498,8 +1497,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsPrunesSpatialGridXYLookupsBeforeSearch)
         }
     }
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpGridCellLookupCountForTesting();
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
@@ -1522,7 +1521,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsPrunesSpatialGridCellsByCurrentBestDista
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.25f;
@@ -1547,8 +1546,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsPrunesSpatialGridCellsByCurrentBestDista
     }
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
@@ -1571,7 +1570,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSeedsSameIndexCandidateBeforeSpatialGrid
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.99f;
@@ -1591,8 +1590,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSeedsSameIndexCandidateBeforeSpatialGrid
     target.operator()(3, 0) = -0.10f; target.operator()(3, 1) = 0.10f; target.operator()(3, 2) = 0.10f;
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::DeviceBuffer<int> indices(static_cast<std::size_t>(source.rows()));
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
@@ -1626,8 +1625,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSeedsSameIndexCandidateBeforeSpatialGrid
     EXPECT_EQ(plapoint::gpu::icpTargetCandidateVisitCountForTesting(), 0ull);
 
     auto identity = makeTranslationTransform(0.0f, 0.0f, 0.0f);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
     const auto transform_residual_stats = plapoint::gpu::transformPointsAndComputeIcpResidualStatsColumnMajor(
         identity_gpu.data(),
@@ -1649,7 +1648,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsLoadsSpatialGridTargetIndexOnlyForCompet
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.8f;
@@ -1668,8 +1667,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsLoadsSpatialGridTargetIndexOnlyForCompet
     target.operator()(2, 2) = 0.0f;
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
     plapoint::gpu::resetIcpTargetIndexLoadCountForTesting();
@@ -1695,7 +1694,7 @@ TEST(ICPGpuPathTest, SpatialGridCandidateLoadsYzCoordinatesOnlyAfterXPruning)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.95f;
@@ -1708,8 +1707,8 @@ TEST(ICPGpuPathTest, SpatialGridCandidateLoadsYzCoordinatesOnlyAfterXPruning)
     target.operator()(0, 2) = 0.0f;
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
     plapoint::gpu::resetIcpFullDistanceEvaluationCountForTesting();
@@ -1752,7 +1751,7 @@ TEST(ICPGpuPathTest, SpatialGridCandidateSkipsZLoadWhenXYCannotImproveBest)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.2f;
@@ -1771,8 +1770,8 @@ TEST(ICPGpuPathTest, SpatialGridCandidateSkipsZLoadWhenXYCannotImproveBest)
     target.operator()(2, 2) = 0.9f;
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
     plapoint::gpu::resetIcpFullDistanceEvaluationCountForTesting();
@@ -1817,7 +1816,7 @@ TEST(ICPGpuPathTest, SpatialGridCandidateSkipsZLoadWhenXYExceedsRadius)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -1830,8 +1829,8 @@ TEST(ICPGpuPathTest, SpatialGridCandidateSkipsZLoadWhenXYExceedsRadius)
     target.operator()(0, 2) = 0.0f;
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
     plapoint::gpu::resetIcpFullDistanceEvaluationCountForTesting();
@@ -1874,10 +1873,10 @@ TEST(ICPGpuPathTest, ResidualStatsStopsSpatialGridLookupsAfterExactMatch)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
-    auto source = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
-    auto target = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto source = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto target = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpGridCellLookupCountForTesting();
@@ -1901,9 +1900,9 @@ TEST(ICPGpuPathTest, ResidualStatsUsesExactPointwiseFastPathForSameBuffer)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
-    auto points = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto points = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpFullDistanceEvaluationCountForTesting();
@@ -1933,11 +1932,11 @@ TEST(ICPGpuPathTest, ResidualStatsReservedWorkspaceSkipsReserveCheck)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
-    auto source = plamatrix::internal::ResidentMatrix<float>::copyFrom(
+    auto source = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(
         makeTranslatedNonCollinearPoints(makeNonCollinearPoints(), 0.1f, -0.05f, 0.025f), matrix_context);
-    auto target = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto target = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     workspace.reserveResidualStats(static_cast<int>(source.rows()));
 
@@ -2021,10 +2020,10 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSameBufferExactPointwiseAvoidsTargetCoor
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
-    auto points = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
-    auto copied_points = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto points = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto copied_points = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpExactPointwiseTargetLoadCountForTesting();
@@ -2070,7 +2069,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsRequestedIndicesKeepLowerDuplicateIndexF
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf points_cpu(4, 3);
     points_cpu.operator()(0, 0) = 0.0f;
@@ -2086,7 +2085,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsRequestedIndicesKeepLowerDuplicateIndexF
     points_cpu.operator()(3, 1) = 1.0f;
     points_cpu.operator()(3, 2) = 0.0f;
 
-    auto points = plamatrix::internal::ResidentMatrix<float>::copyFrom(points_cpu, matrix_context);
+    auto points = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(points_cpu, matrix_context);
     plapoint::gpu::DeviceBuffer<int> indices(static_cast<std::size_t>(points.rows()));
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
@@ -2122,7 +2121,7 @@ TEST(ICPGpuPathTest, ResidualStatsStopsNonSpatialScanAfterExactMatch)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -2140,8 +2139,8 @@ TEST(ICPGpuPathTest, ResidualStatsStopsNonSpatialScanAfterExactMatch)
     target.operator()(2, 1) = 0.0f;
     target.operator()(2, 2) = 0.0f;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpFullDistanceEvaluationCountForTesting();
@@ -2165,7 +2164,7 @@ TEST(ICPGpuPathTest, FallbackStatsLaunchesTileBoundSpecializationsByRadius)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -2199,11 +2198,11 @@ TEST(ICPGpuPathTest, FallbackStatsLaunchesTileBoundSpecializationsByRadius)
     identity.operator()(2, 2) = 1.0f;
     identity.operator()(3, 3) = 1.0f;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto bounded_target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(bounded_target, matrix_context);
-    auto unbounded_target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(unbounded_target, matrix_context);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto bounded_target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(bounded_target, matrix_context);
+    auto unbounded_target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(unbounded_target, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpFallbackTileBoundKernelLaunchCountForTesting();
@@ -2255,7 +2254,7 @@ TEST(ICPGpuPathTest, FallbackStatsStopsLoadingTargetTilesWhenBlockExactMatched)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -2281,10 +2280,10 @@ TEST(ICPGpuPathTest, FallbackStatsStopsLoadingTargetTilesWhenBlockExactMatched)
     identity.operator()(2, 2) = 1.0f;
     identity.operator()(3, 3) = 1.0f;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpTargetTileLoadCountForTesting();
@@ -2330,7 +2329,7 @@ TEST(ICPGpuPathTest, FallbackStatsSkipTargetTileLoadsWhenBoundsRejectWholeBlock)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -2353,10 +2352,10 @@ TEST(ICPGpuPathTest, FallbackStatsSkipTargetTileLoadsWhenBoundsRejectWholeBlock)
     identity.operator()(2, 2) = 1.0f;
     identity.operator()(3, 3) = 1.0f;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::DeviceBuffer<int> indices(static_cast<std::size_t>(source.rows()));
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
@@ -2411,7 +2410,7 @@ TEST(ICPGpuPathTest, FallbackStatsSkipUnboundedTargetTileLoadsWhenBlockHasNoVali
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     const float nan = std::numeric_limits<float>::quiet_NaN();
     plamatrix::MatrixXf source(1, 3);
@@ -2435,10 +2434,10 @@ TEST(ICPGpuPathTest, FallbackStatsSkipUnboundedTargetTileLoadsWhenBlockHasNoVali
     identity.operator()(2, 2) = 1.0f;
     identity.operator()(3, 3) = 1.0f;
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
-    auto identity_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(identity, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto identity_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(identity, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> output_gpu(source.rows(), 3, matrix_context);
     plapoint::gpu::DeviceBuffer<int> indices(static_cast<std::size_t>(source.rows()));
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
@@ -2496,7 +2495,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsStopsSpatialGridAfterExactMatchWhenIndic
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -2517,8 +2516,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsStopsSpatialGridAfterExactMatchWhenIndic
     target.operator()(4, 0) = -0.5f; target.operator()(4, 1) = -0.5f; target.operator()(4, 2) = 0.0f;
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
 
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     plapoint::gpu::resetIcpTargetCandidateVisitCountForTesting();
@@ -2568,7 +2567,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSpatialGridTieKeepsLowerTargetIndex)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.5f;
@@ -2584,8 +2583,8 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSpatialGridTieKeepsLowerTargetIndex)
     target.operator()(1, 2) = 0.5f;
     target = padTargetWithNonFiniteRows(target);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
     plapoint::gpu::DeviceBuffer<int> indices(1);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
@@ -2624,7 +2623,7 @@ TEST(ICPGpuPathTest, CorrespondenceStatsReusesFiniteRadiusSpatialGridForSameTarg
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     plamatrix::MatrixXf source(1, 3);
     source.operator()(0, 0) = 0.0f;
@@ -2653,9 +2652,9 @@ TEST(ICPGpuPathTest, CorrespondenceStatsReusesFiniteRadiusSpatialGridForSameTarg
         second_target.operator()(i, 2) = 1000.0f;
     }
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target, matrix_context);
-    auto second_target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(second_target, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target, matrix_context);
+    auto second_target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(second_target, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpTargetSpatialGridBuildCountForTesting();
@@ -2705,10 +2704,10 @@ TEST(ICPGpuPathTest, CorrespondenceStatsWorkspaceReusesDeviceStorage)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
-    auto source = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
-    auto target = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto source = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    auto target = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     const auto first_stats = plapoint::gpu::computeIcpCorrespondenceStatsColumnMajor(
@@ -2814,7 +2813,7 @@ TEST(ICPGpuPathTest, FinalMetricsSnapshotPredicateUsesScalarSpatialGridCacheWidt
     constexpr int target_count = 11;
     const auto* target_points = reinterpret_cast<const float*>(0x1000);
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setMaxCorrespondenceDistance(1.0f);
     icp._gpu_stats_workspace.markTargetSpatialGridCache(target_points, target_count, 1.0, 2);
     icp._gpu_stats_workspace._target_spatial_grid_coordinate_value_bytes = sizeof(float);

@@ -1,8 +1,7 @@
 #include "icp_gpu_path_test_support.h"
-#include <plamatrix/internal/core/backend.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/execution.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #ifdef PLAPOINT_WITH_CUDA
 
@@ -13,8 +12,8 @@ TEST(ICPGpuPathTest, AlignDoesNotPopulateGpuPointCpuCaches)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedPerturbedGridPoints(4096, 0.003f, -0.002f, 0.001f));
@@ -25,7 +24,7 @@ TEST(ICPGpuPathTest, AlignDoesNotPopulateGpuPointCpuCaches)
     ASSERT_EQ(source->_points_cpu_cache.get(), nullptr);
     ASSERT_EQ(target->_points_cpu_cache.get(), nullptr);
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(3);
@@ -46,8 +45,8 @@ TEST(ICPGpuPathTest, AlignReusesFiniteRadiusSpatialGridAcrossStatsCalls)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedBinaryGridPoints(4096, 0.03125f, -0.015625f, 0.0078125f));
@@ -55,7 +54,7 @@ TEST(ICPGpuPathTest, AlignReusesFiniteRadiusSpatialGridAcrossStatsCalls)
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.0625f);
@@ -76,8 +75,8 @@ TEST(ICPGpuPathTest, PrepareGpuTargetSpatialIndexMovesBuildBeforeAlign)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedBinaryGridPoints(4096, 0.03125f, -0.015625f, 0.0078125f));
@@ -85,7 +84,7 @@ TEST(ICPGpuPathTest, PrepareGpuTargetSpatialIndexMovesBuildBeforeAlign)
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.0625f);
@@ -108,13 +107,13 @@ TEST(ICPGpuPathTest, CorrespondenceStatsSkipsSpatialGridReserveOnCacheHit)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     auto source_points = makeTranslatedBinaryGridPoints(4096, 0.03125f, -0.015625f, 0.0078125f);
     auto target_points = makeBinaryGridPoints(4096);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
 
     plapoint::gpu::resetIcpTargetSpatialGridPrepareCountForTesting();
@@ -153,8 +152,8 @@ TEST(ICPGpuPathTest, AlignReusesGpuWorkspacesAcrossRepeatedCalls)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedBinaryGridPoints(4096, 0.03125f, -0.015625f, 0.0078125f));
@@ -162,7 +161,7 @@ TEST(ICPGpuPathTest, AlignReusesGpuWorkspacesAcrossRepeatedCalls)
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.0625f);
@@ -244,8 +243,8 @@ TEST(ICPGpuPathTest, AlignReusesCallerGpuOutputStorageWhenShapeMatches)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_points = makeNonCollinearPoints();
     auto target_points = makeTranslatedNonCollinearPoints(source_points, 0.1f, -0.05f, 0.025f);
@@ -254,7 +253,7 @@ TEST(ICPGpuPathTest, AlignReusesCallerGpuOutputStorageWhenShapeMatches)
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -283,8 +282,8 @@ TEST(ICPGpuPathTest, AlignWritesTerminalGpuTransformDirectlyToReusableOutput)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_points = makeNonCollinearPoints();
     auto target_points = makeTranslatedNonCollinearPoints(source_points, 0.1f, -0.05f, 0.025f);
@@ -293,7 +292,7 @@ TEST(ICPGpuPathTest, AlignWritesTerminalGpuTransformDirectlyToReusableOutput)
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -322,8 +321,8 @@ TEST(ICPGpuPathTest, AlignWritesTerminalTransformDirectlyWhenOutputAliasesSource
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedBinaryGridPoints(4096, 0.03125f, -0.015625f, 0.0078125f));
@@ -332,7 +331,7 @@ TEST(ICPGpuPathTest, AlignWritesTerminalTransformDirectlyWhenOutputAliasesSource
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
     const auto* source_points = static_cast<const GpuCloud&>(*source).points().data();
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.0625f);
@@ -355,8 +354,8 @@ TEST(ICPGpuPathTest, AlignSmallTargetSingleIterationSourceAliasAvoidsStaleFullCo
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto target_points = makeNonCollinearPoints();
     auto source_points = makeTranslatedNonCollinearPoints(target_points, 0.1f, -0.05f, 0.025f);
@@ -365,7 +364,7 @@ TEST(ICPGpuPathTest, AlignSmallTargetSingleIterationSourceAliasAvoidsStaleFullCo
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -413,8 +412,8 @@ TEST(ICPGpuPathTest, AlignUsesScratchForTerminalTransformWhenOutputAliasesTarget
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedBinaryGridPoints(4096, 0.03125f, -0.015625f, 0.0078125f));
@@ -423,7 +422,7 @@ TEST(ICPGpuPathTest, AlignUsesScratchForTerminalTransformWhenOutputAliasesTarget
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
     const auto* target_points_ptr = static_cast<const GpuCloud&>(*target).points().data();
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(1);
@@ -445,8 +444,8 @@ TEST(ICPGpuPathTest, AlignWritesTerminalTransformDirectlyWhenOutputAliasesTarget
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedBinaryGridPoints(4096, 0.03125f, -0.015625f, 0.0078125f));
@@ -455,7 +454,7 @@ TEST(ICPGpuPathTest, AlignWritesTerminalTransformDirectlyWhenOutputAliasesTarget
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
     const auto* target_points_ptr = static_cast<const GpuCloud&>(*target).points().data();
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.0625f);
@@ -480,8 +479,8 @@ TEST(ICPGpuPathTest, AlignWritesTerminalOrderedTransformDirectlyWhenOutputAliase
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto target_points = makeNonCollinearPoints();
     auto source_points = makeTranslatedNonCollinearPoints(target_points, 0.1f, -0.05f, 0.025f);
@@ -491,7 +490,7 @@ TEST(ICPGpuPathTest, AlignWritesTerminalOrderedTransformDirectlyWhenOutputAliase
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
     const auto* target_points_ptr = static_cast<const GpuCloud&>(*target).points().data();
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -516,8 +515,8 @@ TEST(ICPGpuPathTest, AlignUsesScratchForTerminalOrderedTransformWhenAttributedOu
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto target_points = makeNonCollinearPoints();
     auto source_points = makeTranslatedNonCollinearPoints(target_points, 0.1f, -0.05f, 0.025f);
@@ -526,11 +525,11 @@ TEST(ICPGpuPathTest, AlignUsesScratchForTerminalOrderedTransformWhenAttributedOu
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
     const auto* stale_target_points = static_cast<const GpuCloud&>(*target).points().data();
-    plamatrix::internal::ResidentMatrix<float> stale_normals(target->size(), 3, target->executionContext());
+    plamatrix::backend::v1::ResidentMatrix<float> stale_normals(target->size(), 3, target->executionContext());
     target->setNormals(std::move(stale_normals));
     target->setMaterialLibraryFile("stale.mtl");
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -557,8 +556,8 @@ TEST(ICPGpuPathTest, AlignWritesTerminalTransformDirectlyWhenOutputAliasesTarget
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_points_cpu = makeNonCollinearPoints();
     auto target_points = makeTranslatedNonCollinearPoints(source_points_cpu, 0.1f, -0.05f, 0.025f);
@@ -568,7 +567,7 @@ TEST(ICPGpuPathTest, AlignWritesTerminalTransformDirectlyWhenOutputAliasesTarget
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
     const auto* target_points_ptr = static_cast<const GpuCloud&>(*target).points().data();
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -592,22 +591,22 @@ TEST(ICPGpuPathTest, AlignReplacesAttributedGpuOutputInsteadOfKeepingStaleMetada
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
     icp.setMaxIterations(1);
 
     GpuCloud output(source->size());
-    plamatrix::internal::ResidentMatrix<float> stale_normals(source->size(), 3, output.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<float> stale_normals(source->size(), 3, output.executionContext());
     output.setNormals(std::move(stale_normals));
     output.setMaterialLibraryFile("stale.mtl");
     const auto* stale_output_points = static_cast<const GpuCloud&>(output).points().data();
@@ -627,23 +626,23 @@ TEST(ICPGpuPathTest, AlignReplacesIntensityAndScalarFieldOutputInsteadOfKeepingS
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
     icp.setMaxIterations(1);
 
     GpuCloud output(source->size());
-    plamatrix::internal::ResidentMatrix<std::uint16_t> stale_intensities(source->size(), 1, output.executionContext());
-    plamatrix::internal::ResidentMatrix<float> stale_scalar_fields(source->size(), 1, output.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<std::uint16_t> stale_intensities(source->size(), 1, output.executionContext());
+    plamatrix::backend::v1::ResidentMatrix<float> stale_scalar_fields(source->size(), 1, output.executionContext());
     output.setIntensities(std::move(stale_intensities));
     output.setScalarFields({"error"}, std::move(stale_scalar_fields));
     const auto* stale_output_points = static_cast<const GpuCloud&>(output).points().data();
@@ -663,8 +662,8 @@ TEST(ICPGpuPathTest, RobustTrimmedOverlapMatchesCpuMetrics)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_points = plamatrix::MatrixXf(5, 3);
     source_points.operator()(0, 0) = 0.0f;
@@ -685,7 +684,7 @@ TEST(ICPGpuPathTest, RobustTrimmedOverlapMatchesCpuMetrics)
     auto source = std::make_shared<GpuCloud>(source_cpu.toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu.toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaximumIterations(1);
@@ -708,8 +707,8 @@ TEST(ICPGpuPathTest, SetInputTargetKeepsPersistentGpuTargetSpatialGridCacheForSa
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedPerturbedGridPoints(4096, 0.003f, -0.002f, 0.001f));
@@ -717,7 +716,7 @@ TEST(ICPGpuPathTest, SetInputTargetKeepsPersistentGpuTargetSpatialGridCacheForSa
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.02f);
@@ -743,8 +742,8 @@ TEST(ICPGpuPathTest, AlignInvalidatesTargetSpatialGridCacheWhenCorrespondenceRad
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedBinaryGridPoints(4096, 0.03125f, -0.015625f, 0.0078125f));
@@ -752,7 +751,7 @@ TEST(ICPGpuPathTest, AlignInvalidatesTargetSpatialGridCacheWhenCorrespondenceRad
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.0625f);
@@ -786,8 +785,8 @@ TEST(ICPGpuPathTest, AlignInvalidatesPersistentGpuTargetSpatialGridCacheAfterTar
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedPerturbedGridPoints(4096, 0.003f, -0.002f, 0.001f));
@@ -795,7 +794,7 @@ TEST(ICPGpuPathTest, AlignInvalidatesPersistentGpuTargetSpatialGridCacheAfterTar
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.02f);
@@ -819,15 +818,15 @@ TEST(ICPGpuPathTest, AlignInvalidatesPersistentGpuTargetSpatialGridCacheAfterMut
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.02f);
@@ -856,8 +855,8 @@ TEST(ICPGpuPathTest, RetainedMutableTargetAliasDisablesSpatialGridReuse)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
@@ -865,7 +864,7 @@ TEST(ICPGpuPathTest, RetainedMutableTargetAliasDisablesSpatialGridReuse)
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
     auto& retained_target_alias = target->points();
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.02f);
@@ -893,15 +892,15 @@ TEST(ICPGpuPathTest, ScopedTargetEditRebuildsSpatialGridOnceThenRestoresReuse)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.02f);
@@ -935,14 +934,14 @@ TEST(ICPGpuPathTest, AlignDoesNotIncrementTargetPointsVersionForSameBufferNoWrit
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto cpu_cloud = std::make_shared<CpuCloud>(makeNonCollinearPoints());
     auto cloud = std::make_shared<GpuCloud>(cpu_cloud->toGpu());
     const auto initial_version = cloud->pointsVersion();
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(cloud);
     icp.setInputTarget(cloud);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -960,8 +959,8 @@ TEST(ICPGpuPathTest, SetInputTargetInvalidatesPersistentGpuTargetSpatialGridCach
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto first_target_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
@@ -971,7 +970,7 @@ TEST(ICPGpuPathTest, SetInputTargetInvalidatesPersistentGpuTargetSpatialGridCach
     auto first_target = std::make_shared<GpuCloud>(first_target_cpu->toGpu());
     auto second_target = std::make_shared<GpuCloud>(second_target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(first_target);
     icp.setMaxCorrespondenceDistance(0.02f);
@@ -997,8 +996,8 @@ TEST(ICPGpuPathTest, AlignReadsInitialGpuSourceBufferDirectly)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeBinaryGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeBinaryGridPoints(4096));
@@ -1007,7 +1006,7 @@ TEST(ICPGpuPathTest, AlignReadsInitialGpuSourceBufferDirectly)
 
     const void* source_points = source->points().data();
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(3);
@@ -1027,15 +1026,15 @@ TEST(ICPGpuPathTest, FinalTransformationDeviceIsAvailableAfterGpuAlign)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeBinaryGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeBinaryGridPoints(4096));
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(3);
@@ -1064,15 +1063,15 @@ TEST(ICPGpuPathTest, GpuAlignMaterializesCpuFinalTransformLazily)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(3);
@@ -1101,8 +1100,8 @@ TEST(ICPGpuPathTest, AlignSkipsFinalStatsForNonTerminalGpuIterations)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_points = makeNonCollinearPoints();
     plamatrix::MatrixXf transform(4, 4);
@@ -1121,7 +1120,7 @@ TEST(ICPGpuPathTest, AlignSkipsFinalStatsForNonTerminalGpuIterations)
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(2);
@@ -1142,8 +1141,8 @@ TEST(ICPGpuPathTest, AlignSkipsMetricUpdateForNonTerminalGpuIterations)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_points = makeNonCollinearPoints();
     auto target_points = makeTranslatedNonCollinearPoints(source_points, 0.2f, -0.1f, 0.05f);
@@ -1153,7 +1152,7 @@ TEST(ICPGpuPathTest, AlignSkipsMetricUpdateForNonTerminalGpuIterations)
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -1174,8 +1173,8 @@ TEST(ICPGpuPathTest, AlignSkipsNonTerminalPointTransformMaterialization)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_points = makeNonCollinearPoints();
     auto target_points = makeTranslatedNonCollinearPoints(source_points, 0.2f, -0.1f, 0.05f);
@@ -1185,7 +1184,7 @@ TEST(ICPGpuPathTest, AlignSkipsNonTerminalPointTransformMaterialization)
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -1211,8 +1210,8 @@ TEST(ICPGpuPathTest, AlignFusesTransformedAlignmentStepWithAccumulatedTransformU
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_points = makeNonCollinearPoints();
     auto target_points = makeTranslatedNonCollinearPoints(source_points, 0.2f, -0.1f, 0.05f);
@@ -1222,7 +1221,7 @@ TEST(ICPGpuPathTest, AlignFusesTransformedAlignmentStepWithAccumulatedTransformU
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -1249,8 +1248,8 @@ TEST(ICPGpuPathTest, AlignAutoProbesTransformedExactPointwiseAfterAllSameIndexSt
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedBinaryGridPoints(4096, 0.03125f, -0.015625f, 0.0078125f));
@@ -1258,7 +1257,7 @@ TEST(ICPGpuPathTest, AlignAutoProbesTransformedExactPointwiseAfterAllSameIndexSt
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.0625f);
@@ -1289,8 +1288,8 @@ TEST(ICPGpuPathTest, AlignDoesNotAutoProbeTransformedExactPointwiseWhenSameIndex
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedPerturbedGridPoints(4096, 0.003f, -0.002f, 0.001f));
@@ -1298,7 +1297,7 @@ TEST(ICPGpuPathTest, AlignDoesNotAutoProbeTransformedExactPointwiseWhenSameIndex
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.0625f);
@@ -1328,16 +1327,16 @@ TEST(ICPGpuPathTest, TransformedAlignmentStepSkipsSpatialGridSearchForExactPoint
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     auto target_points = makeBinaryGridPoints(4096);
     auto source_points = makeTranslatedBinaryGridPoints(4096, 0.5f, -0.25f, 0.125f);
     auto transform = makeTranslationTransform(-0.5f, 0.25f, -0.125f);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
-    auto transform_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(transform, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> step_transform(4, 4, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
+    auto transform_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(transform, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> step_transform(4, 4, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     workspace.reserveFloatAlignmentStep(static_cast<int>(source_gpu.rows()));
 
@@ -1392,17 +1391,17 @@ TEST(ICPGpuPathTest, TransformedAccumulatedAlignmentStepSkipsSpatialGridPrepareF
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     auto target_points = makeBinaryGridPoints(4096);
     auto source_points = makeTranslatedBinaryGridPoints(4096, 0.5f, -0.25f, 0.125f);
     auto transform = makeTranslationTransform(-0.5f, 0.25f, -0.125f);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
-    auto transform_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(transform, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> step_transform(4, 4, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> accumulated_transform(4, 4, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
+    auto transform_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(transform, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> step_transform(4, 4, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> accumulated_transform(4, 4, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     workspace.reserveFloatAlignmentStep(static_cast<int>(source_gpu.rows()));
 
@@ -1448,16 +1447,16 @@ TEST(ICPGpuPathTest, TransformedExactPointwiseAlignmentStepFallsBackToSpatialGri
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     auto target_points = makeBinaryGridPoints(4096);
     auto source_points = makeTranslatedBinaryGridPoints(4096, 0.5f, -0.25f, 0.125f);
     auto transform = makeTranslationTransform(-0.25f, 0.125f, -0.0625f);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
-    auto transform_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(transform, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> step_transform(4, 4, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
+    auto transform_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(transform, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> step_transform(4, 4, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     workspace.reserveFloatAlignmentStep(static_cast<int>(source_gpu.rows()));
 
@@ -1494,18 +1493,18 @@ TEST(ICPGpuPathTest, TransformedAlignmentStepUsesCachedSpatialGridWithoutExactPo
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     auto target_points = makeBinaryGridPoints(4096);
     auto source_points = makeTranslatedBinaryGridPoints(4096, 0.5f, -0.25f, 0.125f);
     auto cache_build_transform = makeTranslationTransform(-0.25f, 0.125f, -0.0625f);
     auto exact_transform = makeTranslationTransform(-0.5f, 0.25f, -0.125f);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
-    auto cache_build_transform_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(cache_build_transform, matrix_context);
-    auto exact_transform_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(exact_transform, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> step_transform(4, 4, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
+    auto cache_build_transform_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(cache_build_transform, matrix_context);
+    auto exact_transform_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(exact_transform, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> step_transform(4, 4, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     workspace.reserveFloatAlignmentStep(static_cast<int>(source_gpu.rows()));
 
@@ -1556,18 +1555,18 @@ TEST(ICPGpuPathTest, TransformedAlignmentStepCanProbeExactPointwiseOnCacheHitWhe
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     auto target_points = makeBinaryGridPoints(4096);
     auto source_points = makeTranslatedBinaryGridPoints(4096, 0.5f, -0.25f, 0.125f);
     auto cache_build_transform = makeTranslationTransform(-0.25f, 0.125f, -0.0625f);
     auto exact_transform = makeTranslationTransform(-0.5f, 0.25f, -0.125f);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
-    auto cache_build_transform_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(cache_build_transform, matrix_context);
-    auto exact_transform_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(exact_transform, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> step_transform(4, 4, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
+    auto cache_build_transform_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(cache_build_transform, matrix_context);
+    auto exact_transform_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(exact_transform, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> step_transform(4, 4, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     workspace.reserveFloatAlignmentStep(static_cast<int>(source_gpu.rows()));
 
@@ -1620,7 +1619,7 @@ TEST(ICPGpuPathTest, TransformedExactPointwiseAccumulatedFallbackDoesNotWriteInv
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
     auto target_points = makeBinaryGridPoints(4096);
     auto source_points = makeTranslatedBinaryGridPoints(4096, 0.5f, -0.25f, 0.125f);
@@ -1629,11 +1628,11 @@ TEST(ICPGpuPathTest, TransformedExactPointwiseAccumulatedFallbackDoesNotWriteInv
     plamatrix::MatrixXf accumulated_sentinel(4, 4);
     accumulated_sentinel.setConstant(7.0f);
 
-    auto source_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
-    auto target_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
-    auto transform_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(transform, matrix_context);
-    auto accumulated_transform = plamatrix::internal::ResidentMatrix<float>::copyFrom(accumulated_sentinel, matrix_context);
-    plamatrix::internal::ResidentMatrix<float> step_transform(4, 4, matrix_context);
+    auto source_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(source_points, matrix_context);
+    auto target_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(target_points, matrix_context);
+    auto transform_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(transform, matrix_context);
+    auto accumulated_transform = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(accumulated_sentinel, matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> step_transform(4, 4, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     workspace.reserveFloatAlignmentStep(static_cast<int>(source_gpu.rows()));
 
@@ -1680,15 +1679,15 @@ TEST(ICPGpuPathTest, AlignUsesExactPointwiseStatsForEqualInfiniteRadiusInputs)
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(1);
@@ -1718,15 +1717,15 @@ TEST(ICPGpuPathTest, AlignDoesNotProbeExactPointwiseForEqualFiniteRadiusInputsBy
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.02f);
@@ -1752,15 +1751,15 @@ TEST(ICPGpuPathTest, AlignCanProbeExactPointwiseForEqualFiniteRadiusInputsWhenEn
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto target_cpu = std::make_shared<CpuCloud>(makeGridPoints(4096));
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.02f);
@@ -1796,8 +1795,8 @@ TEST(ICPGpuPathTest, AlignCanUseOrderedPointwiseCorrespondencesForFiniteRadiusTr
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto target_points = makeNonCollinearPoints();
     auto source_points = makeTranslatedNonCollinearPoints(target_points, 0.1f, -0.05f, 0.025f);
@@ -1806,7 +1805,7 @@ TEST(ICPGpuPathTest, AlignCanUseOrderedPointwiseCorrespondencesForFiniteRadiusTr
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -1844,10 +1843,10 @@ TEST(ICPGpuPathTest, AlignmentStepPrefersSameBufferExactIdentityWhenOrdered)
     {
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
-    auto matrix_context = plamatrix::internal::ExecutionContext::createShared({plamatrix::internal::Backend::Cuda, 0});
+    auto matrix_context = plamatrix::backend::v1::ExecutionContext::createShared({plamatrix::backend::v1::Backend::Cuda, 0});
 
-    auto points = plamatrix::internal::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
-    plamatrix::internal::ResidentMatrix<float> step_transform(4, 4, matrix_context);
+    auto points = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(makeNonCollinearPoints(), matrix_context);
+    plamatrix::backend::v1::ResidentMatrix<float> step_transform(4, 4, matrix_context);
     plapoint::gpu::IcpCorrespondenceStatsWorkspace workspace;
     workspace.reserveFloatAlignmentStep(static_cast<int>(points.rows()));
 
@@ -1890,8 +1889,8 @@ TEST(ICPGpuPathTest, AlignPropagatesOrderedCorrespondencesToTransformedIteration
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_points = makeNonCollinearPoints();
     auto target_points = makeTranslatedNonCollinearPoints(source_points, 0.1f, -0.05f, 0.025f);
@@ -1903,7 +1902,7 @@ TEST(ICPGpuPathTest, AlignPropagatesOrderedCorrespondencesToTransformedIteration
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(2.0f);
@@ -1935,8 +1934,8 @@ TEST(ICPGpuPathTest, AlignCanProbeTransformedExactPointwiseOnCacheHitWhenRequest
         GTEST_SKIP() << "No CUDA-capable device detected, skipping GPU ICP path test";
     }
 
-    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
-    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::GPU>;
+    using CpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
+    using GpuCloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::GPU>;
 
     auto source_cpu =
         std::make_shared<CpuCloud>(makeTranslatedBinaryGridPoints(4096, 0.03125f, -0.015625f, 0.0078125f));
@@ -1944,7 +1943,7 @@ TEST(ICPGpuPathTest, AlignCanProbeTransformedExactPointwiseOnCacheHitWhenRequest
     auto source = std::make_shared<GpuCloud>(source_cpu->toGpu());
     auto target = std::make_shared<GpuCloud>(target_cpu->toGpu());
 
-    plapoint::MatrixIterativeClosestPoint<float, plamatrix::internal::Device::GPU> icp;
+    plapoint::MatrixIterativeClosestPoint<float, plamatrix::backend::v1::Device::GPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxCorrespondenceDistance(0.0625f);

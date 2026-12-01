@@ -4,7 +4,7 @@
 #include <vector>
 
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/filters/filter.h>
@@ -13,7 +13,7 @@ namespace plapoint
 {
 
 /// Keep every Nth point from the input cloud and preserve normals for retained points.
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 class UniformDownsample : public Filter<Scalar, Dev>
 {
 public:

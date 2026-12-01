@@ -1,6 +1,6 @@
 #pragma once
 
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 #include <plapoint/filters/detail/preprocessing_common.h>
 #include <plapoint/filters/detail/geometry_bridge.h>
 
@@ -8,7 +8,7 @@ namespace plapoint::detail
 {
 
 /// Downsample an internal device cloud using voxel centroids.
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 plapoint::internal::DeviceCloud<Scalar, Dev> voxelDownsample(
     const plapoint::internal::DeviceCloud<Scalar, Dev>& input,
     Scalar leaf_x,
@@ -19,7 +19,7 @@ plapoint::internal::DeviceCloud<Scalar, Dev> voxelDownsample(
 }
 
 /// Downsample a point cloud on its current device using cubic voxels.
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 plapoint::internal::DeviceCloud<Scalar, Dev> voxelDownsample(
     const plapoint::internal::DeviceCloud<Scalar, Dev>& input,
     Scalar leaf_size)
@@ -28,7 +28,7 @@ plapoint::internal::DeviceCloud<Scalar, Dev> voxelDownsample(
 }
 
 /// Remove statistical outliers on the point cloud's current device.
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 plapoint::internal::DeviceCloud<Scalar, Dev> statisticalOutlierRemoval(
     const plapoint::internal::DeviceCloud<Scalar, Dev>& input,
     int mean_k,
@@ -39,7 +39,7 @@ plapoint::internal::DeviceCloud<Scalar, Dev> statisticalOutlierRemoval(
 }
 
 /// Remove radius outliers on the point cloud's current device.
-template <typename Scalar, plamatrix::internal::Device Dev>
+template <typename Scalar, plamatrix::backend::v1::Device Dev>
 plapoint::internal::DeviceCloud<Scalar, Dev> radiusOutlierRemoval(
     const plapoint::internal::DeviceCloud<Scalar, Dev>& input,
     Scalar radius,

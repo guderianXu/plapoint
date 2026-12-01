@@ -5,8 +5,8 @@ namespace plapoint::detail
 
 /// Remove statistical outliers from a CPU-owned point cloud using the requested device.
 template <typename Scalar>
-plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> statisticalOutlierRemoval(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& input,
+plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> statisticalOutlierRemoval(
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& input,
     int mean_k,
     Scalar stddev_mul,
     ProcessingDevice device,
@@ -138,8 +138,8 @@ plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> statis
 
 /// Remove radius outliers from a CPU-owned point cloud using the requested device.
 template <typename Scalar>
-plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> radiusOutlierRemoval(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& input,
+plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> radiusOutlierRemoval(
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& input,
     Scalar radius,
     int min_neighbors,
     ProcessingDevice device,

@@ -8,9 +8,9 @@
 
 #include <cuda_runtime.h>
 
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/core/execution_context.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/execution.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/gpu/cuda_check.h>
@@ -36,10 +36,10 @@ public:
 private:
     friend class GpuSpatialIndex<Scalar>;
 
-    plamatrix::internal::ResidentMatrix<double>& distanceKeys(
+    plamatrix::backend::v1::ResidentMatrix<double>& distanceKeys(
         plamatrix::Index rows,
         plamatrix::Index columns,
-        const std::shared_ptr<plamatrix::internal::ExecutionContext>& context)
+        const std::shared_ptr<plamatrix::backend::v1::ExecutionContext>& context)
     {
         if (_context != context)
         {
@@ -54,10 +54,10 @@ private:
         return *_distanceKeys;
     }
 
-    plamatrix::internal::ResidentMatrix<int>& distanceExponents(
+    plamatrix::backend::v1::ResidentMatrix<int>& distanceExponents(
         plamatrix::Index rows,
         plamatrix::Index columns,
-        const std::shared_ptr<plamatrix::internal::ExecutionContext>& context)
+        const std::shared_ptr<plamatrix::backend::v1::ExecutionContext>& context)
     {
         if (_context != context)
         {
@@ -73,24 +73,24 @@ private:
         return *_distanceExponents;
     }
 
-    std::shared_ptr<plamatrix::internal::ExecutionContext> _context;
-    std::optional<plamatrix::internal::ResidentMatrix<double>> _distanceKeys;
-    std::optional<plamatrix::internal::ResidentMatrix<int>> _distanceExponents;
+    std::shared_ptr<plamatrix::backend::v1::ExecutionContext> _context;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<double>> _distanceKeys;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<int>> _distanceExponents;
 };
 
 template <typename Scalar>
 struct GpuRadiusSearchResult
 {
-    plamatrix::internal::ResidentMatrix<plamatrix::Index> indices;
-    plamatrix::internal::ResidentMatrix<Scalar> squaredDistances;
-    plamatrix::internal::ResidentMatrix<plamatrix::Index> counts;
+    plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> indices;
+    plamatrix::backend::v1::ResidentMatrix<Scalar> squaredDistances;
+    plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> counts;
 };
 
 template <typename Scalar>
 struct GpuKnnSearchResult
 {
-    plamatrix::internal::ResidentMatrix<plamatrix::Index> indices;
-    plamatrix::internal::ResidentMatrix<Scalar> squaredDistances;
+    plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> indices;
+    plamatrix::backend::v1::ResidentMatrix<Scalar> squaredDistances;
 };
 
 /// Deterministic uniform-grid index over finite points in one GPU point-cloud revision.
@@ -107,17 +107,17 @@ public:
     GpuSpatialIndex& operator=(GpuSpatialIndex&&) noexcept = default;
 
     /// Build synchronously on stream. The previous index remains intact if construction fails.
-    void build(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    void build(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
                Scalar cell_size,
                cudaStream_t stream = nullptr);
 
     /// Build with a cell size derived from finite column bounds and the finite-point count.
     void buildAdaptive(
-        const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+        const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
         cudaStream_t stream = nullptr);
 
     /// Return true when this index belongs to the current cloud positions and exact cell size.
-    bool matches(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    bool matches(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
                  Scalar cell_size) const noexcept
     {
         const auto& points = cloud.points();
@@ -135,7 +135,7 @@ public:
     int cellCount() const noexcept { return _cellCount; }
     int maxCellOccupancy() const noexcept { return _maxCellOccupancy; }
     Scalar cellSize() const noexcept { return _cellSize; }
-    const std::shared_ptr<plamatrix::internal::ExecutionContext>& executionContext() const noexcept
+    const std::shared_ptr<plamatrix::backend::v1::ExecutionContext>& executionContext() const noexcept
     {
         return _context;
     }
@@ -170,8 +170,8 @@ public:
 
     /// Enqueue saturated radius counts for Qx3 GPU queries.
     /// Index, queries, result, workspace, and stream must outlive queued work.
-    plamatrix::internal::ResidentMatrix<plamatrix::Index> radiusCountAsync(
-        const plamatrix::internal::ResidentMatrix<Scalar>& queries,
+    plamatrix::backend::v1::ResidentMatrix<plamatrix::Index> radiusCountAsync(
+        const plamatrix::backend::v1::ResidentMatrix<Scalar>& queries,
         Scalar radius,
         int max_count,
         GpuSpatialQueryWorkspace<Scalar>& workspace,
@@ -180,7 +180,7 @@ public:
     /// Enqueue bounded radius neighbors ordered by squared distance then source index.
     /// Do not overlap operations sharing a workspace; destroy results before their stream.
     GpuRadiusSearchResult<Scalar> radiusSearchAsync(
-        const plamatrix::internal::ResidentMatrix<Scalar>& queries,
+        const plamatrix::backend::v1::ResidentMatrix<Scalar>& queries,
         Scalar radius,
         int max_neighbors,
         GpuSpatialQueryWorkspace<Scalar>& workspace,
@@ -188,21 +188,21 @@ public:
 
     /// Enqueue KNN ordered by squared distance then source index, for 1 <= k <= 32.
     GpuKnnSearchResult<Scalar> knnSearchAsync(
-        const plamatrix::internal::ResidentMatrix<Scalar>& queries,
+        const plamatrix::backend::v1::ResidentMatrix<Scalar>& queries,
         int k,
         GpuSpatialQueryWorkspace<Scalar>& workspace,
         cudaStream_t stream) const;
 
 private:
-    void buildImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    void buildImpl(const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
                    Scalar cell_size,
                    bool adaptive_cell_size,
                    cudaStream_t stream);
 
     const Scalar* _sourceData = nullptr;
     std::shared_ptr<const void> _sourceIdentity;
-    std::shared_ptr<plamatrix::internal::ExecutionContext> _context;
-    std::optional<plamatrix::internal::ResidentMatrix<Scalar>> _points;
+    std::shared_ptr<plamatrix::backend::v1::ExecutionContext> _context;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<Scalar>> _points;
     plamatrix::Index _pointCount = 0;
     std::uint64_t _cloudRevision = 0;
     Scalar _cellSize = Scalar(0);
@@ -215,11 +215,11 @@ private:
     std::int64_t _originX = 0;
     std::int64_t _originY = 0;
     std::int64_t _originZ = 0;
-    std::optional<plamatrix::internal::ResidentMatrix<std::uint64_t>> _sortedCellKeys;
-    std::optional<plamatrix::internal::ResidentMatrix<std::uint64_t>> _uniqueCellKeys;
-    std::optional<plamatrix::internal::ResidentMatrix<plamatrix::Index>> _sortedPointIndices;
-    std::optional<plamatrix::internal::ResidentMatrix<plamatrix::Index>> _cellOffsets;
-    std::optional<plamatrix::internal::ResidentMatrix<plamatrix::Index>> _cellCounts;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<std::uint64_t>> _sortedCellKeys;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<std::uint64_t>> _uniqueCellKeys;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>> _sortedPointIndices;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>> _cellOffsets;
+    std::optional<plamatrix::backend::v1::ResidentMatrix<plamatrix::Index>> _cellCounts;
 };
 
 } // namespace gpu

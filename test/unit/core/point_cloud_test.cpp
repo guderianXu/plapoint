@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 #include <plapoint/core/point_cloud.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 #include <utility>
 
@@ -21,7 +21,7 @@ static bool hasCudaDevice()
 
 TEST(PointCloudTest, CpuCreation)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(100);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(100);
     EXPECT_EQ(cloud.size(), 100);
     EXPECT_EQ(cloud.points().rows(), 100);
     EXPECT_EQ(cloud.points().cols(), 3);
@@ -29,7 +29,7 @@ TEST(PointCloudTest, CpuCreation)
 
 TEST(PointCloudTest, DefaultConstructsEmptyNx3Cloud)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud;
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud;
 
     EXPECT_EQ(cloud.size(), 0);
     EXPECT_EQ(cloud.points().rows(), 0);
@@ -40,7 +40,7 @@ TEST(PointCloudTest, DefaultConstructsEmptyNx3Cloud)
 TEST(PointCloudTest, GpuTransfer)
 {
     if (!hasCudaDevice()) { GTEST_SKIP() << "No CUDA device, skipping GPU transfer test"; }
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cpu_cloud(10);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cpu_cloud(10);
     cpu_cloud.points().setConstant(1.0f);
 
     auto gpu_cloud = cpu_cloud.toGpu();
@@ -52,7 +52,7 @@ TEST(PointCloudTest, GpuTransfer)
 
 TEST(PointCloudTest, PointsCpuReturnsCpuPointStorage)
 {
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(2);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(2);
     cloud.points().operator()(0, 0) = 1.0f;
     cloud.points().operator()(1, 0) = 2.0f;
 
@@ -65,7 +65,7 @@ TEST(PointCloudTest, PointsCpuReturnsCpuPointStorage)
 
 TEST(PointCloudTest, MutablePointAccessIncrementsPointsVersion)
 {
-    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
 
     Cloud cloud(2);
     const auto initial_version = cloud.pointsVersion();
@@ -84,7 +84,7 @@ TEST(PointCloudTest, MutablePointAccessIncrementsPointsVersion)
 
 TEST(PointCloudTest, PointRevisionTracksOnlyPositionMutations)
 {
-    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::MatrixXf;
 
     Cloud cloud(2);
@@ -115,7 +115,7 @@ TEST(PointCloudTest, PointRevisionTracksOnlyPositionMutations)
 
 TEST(PointCloudTest, ScopedPointEditInvalidatesAtBeginAndEndWithoutEscapingAlias)
 {
-    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
 
     Cloud cloud(2);
     const auto initial_revision = cloud.pointsRevision();
@@ -142,7 +142,7 @@ TEST(PointCloudTest, ScopedPointEditInvalidatesAtBeginAndEndWithoutEscapingAlias
 
 TEST(PointCloudTest, LegacyMutablePointAccessMarksUntrackedAlias)
 {
-    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
 
     Cloud cloud(1);
     EXPECT_FALSE(cloud.hasUntrackedMutablePointAlias());
@@ -156,7 +156,7 @@ TEST(PointCloudTest, LegacyMutablePointAccessMarksUntrackedAlias)
 
 TEST(PointCloudTest, SetPointsCopyOwnsIndependentStorageAndAdvancesRevision)
 {
-    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::MatrixXf;
 
     Cloud cloud(2);
@@ -184,7 +184,7 @@ TEST(PointCloudTest, SetPointsCopyOwnsIndependentStorageAndAdvancesRevision)
 
 TEST(PointCloudTest, SetPointsCopyHandlesEmptyNx3Matrix)
 {
-    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::MatrixXf;
 
     Cloud cloud;
@@ -201,7 +201,7 @@ TEST(PointCloudTest, SetPointsCopyHandlesEmptyNx3Matrix)
 
 TEST(PointCloudTest, InvalidSetPointsCopyKeepsRevisionStorageAndReportsShape)
 {
-    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::MatrixXf;
 
     Cloud cloud(2);
@@ -225,7 +225,7 @@ TEST(PointCloudTest, InvalidSetPointsCopyKeepsRevisionStorageAndReportsShape)
 
 TEST(PointCloudTest, FailedPointReplacementKeepsRevisionAndStorage)
 {
-    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::MatrixXf;
 
     Cloud cloud(2);
@@ -240,7 +240,7 @@ TEST(PointCloudTest, FailedPointReplacementKeepsRevisionAndStorage)
 
 TEST(PointCloudTest, PointReplacementRejectsCountThatInvalidatesAttributes)
 {
-    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
     using Matrix = plamatrix::MatrixXf;
 
     Cloud cloud(2);
@@ -260,7 +260,7 @@ TEST(PointCloudTest, PointReplacementRejectsCountThatInvalidatesAttributes)
 
 TEST(PointCloudTest, MoveAssignmentReplacesPointRevisionIdentity)
 {
-    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
 
     Cloud source(3);
     static_cast<void>(source.points());
@@ -278,7 +278,7 @@ TEST(PointCloudTest, MoveAssignmentReplacesPointRevisionIdentity)
 }
 
 #ifdef PLAPOINT_WITH_CUDA
-static void writeGpuPoint(plamatrix::internal::ResidentMatrix<float>& points,
+static void writeGpuPoint(plamatrix::backend::v1::ResidentMatrix<float>& points,
                           plamatrix::Index row, int column, float value)
 {
     PLAPOINT_CHECK_CUDA(cudaMemcpy(
@@ -290,7 +290,7 @@ TEST(PointCloudTest, GpuPointsCpuCachesAndInvalidatesOnMutablePointAccess)
 {
     if (!hasCudaDevice()) { GTEST_SKIP() << "No CUDA device, skipping GPU point CPU cache test"; }
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cpu_cloud(2);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cpu_cloud(2);
     cpu_cloud.points().operator()(0, 0) = 1.0f;
     cpu_cloud.points().operator()(1, 0) = 2.0f;
     auto gpu_cloud = cpu_cloud.toGpu();
@@ -309,7 +309,7 @@ TEST(PointCloudTest, GpuPointsCpuRefreshesAfterRetainedMutableAliasWrites)
 {
     if (!hasCudaDevice()) { GTEST_SKIP() << "No CUDA device, skipping GPU point CPU cache test"; }
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cpu_cloud(2);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cpu_cloud(2);
     auto gpu_cloud = cpu_cloud.toGpu();
     auto& retained_points = gpu_cloud.points();
     writeGpuPoint(retained_points, 1, 0, 3.0f);
@@ -328,7 +328,7 @@ TEST(PointCloudTest, GpuSetPointsCopyInvalidatesCpuMirrorAndOwnsDeviceStorage)
 
     using CpuMatrix = plamatrix::MatrixXf;
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> initial(2);
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> initial(2);
     auto gpu_cloud = initial.toGpu();
     static_cast<void>(gpu_cloud.pointsCpu());
 
@@ -339,7 +339,7 @@ TEST(PointCloudTest, GpuSetPointsCopyInvalidatesCpuMirrorAndOwnsDeviceStorage)
     replacement_cpu.operator()(1, 1) = 4.0f;
     replacement_cpu.operator()(0, 2) = 5.0f;
     replacement_cpu.operator()(1, 2) = 6.0f;
-    auto replacement_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(
+    auto replacement_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(
         replacement_cpu, gpu_cloud.executionContext());
 
     const auto revision = gpu_cloud.pointsRevision();
@@ -361,9 +361,9 @@ TEST(PointCloudTest, GpuSetPointsCopyHandlesEmptyNx3Matrix)
         GTEST_SKIP() << "No CUDA device, skipping empty GPU point copy test";
     }
 
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> empty_cpu;
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> empty_cpu;
     auto cloud = empty_cpu.toGpu();
-    auto empty_gpu = plamatrix::internal::ResidentMatrix<float>::copyFrom(
+    auto empty_gpu = plamatrix::backend::v1::ResidentMatrix<float>::copyFrom(
         std::as_const(empty_cpu).points(), cloud.executionContext());
     const auto revision = cloud.pointsRevision();
 
@@ -380,14 +380,14 @@ TEST(PointCloudTest, MoveFromMatrix)
 {
     plamatrix::MatrixXf mat(50, 3);
     mat.setConstant(3.0f);
-    plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU> cloud(std::move(mat));
+    plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU> cloud(std::move(mat));
     EXPECT_EQ(cloud.size(), 50);
     EXPECT_FLOAT_EQ(cloud.points().operator()(0, 0), 3.0f);
 }
 
 TEST(PointCloudTest, RejectsNonNx3Matrix)
 {
-    using CloudType = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+    using CloudType = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
     plamatrix::MatrixXf bad(5, 4);
     EXPECT_THROW(CloudType cloud(std::move(bad)), std::runtime_error);
 }

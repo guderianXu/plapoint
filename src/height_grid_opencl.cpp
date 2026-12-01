@@ -13,7 +13,7 @@
 #include <string>
 #include <type_traits>
 #include <vector>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 namespace plapoint
 {
@@ -59,7 +59,7 @@ Scalar checkedGridSpan(Scalar minimum, Scalar maximum)
 
 template <typename Scalar>
 std::vector<Contribution<Scalar>> buildContributions(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& cloud,
     const mesh::HeightGridOptions<Scalar>& options,
     const mesh::HeightGrid<Scalar>& grid)
 {
@@ -127,7 +127,7 @@ int aggregationCode(mesh::ElevationAggregation aggregation)
 
 template <typename Scalar>
 mesh::HeightGrid<Scalar> initializeGridGeometry(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& cloud,
     const mesh::HeightGridOptions<Scalar>& options)
 {
     mesh::HeightGrid<Scalar> grid;
@@ -242,7 +242,7 @@ mesh::HeightGrid<Scalar> initializeGridGeometry(
 
 template <typename Scalar>
 void populateExactColors(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& cloud,
     const std::vector<Contribution<Scalar>>& contributions,
     mesh::HeightGrid<Scalar>& grid)
 {
@@ -280,7 +280,7 @@ void populateExactColors(
 
 template <typename Scalar>
 mesh::HeightGrid<Scalar> buildHeightGridImpl(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>& cloud,
     const mesh::HeightGridOptions<Scalar>& options)
 {
     if (cloud.size() > static_cast<std::size_t>(std::numeric_limits<int>::max()))
@@ -404,14 +404,14 @@ std::uint64_t heightGridOpenClExecutionCount() noexcept
 }
 
 mesh::HeightGrid<float> buildHeightGrid(
-    const plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>& cloud,
+    const plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>& cloud,
     const mesh::HeightGridOptions<float>& options)
 {
     return buildHeightGridImpl(cloud, options);
 }
 
 mesh::HeightGrid<double> buildHeightGrid(
-    const plapoint::internal::DeviceCloud<double, plamatrix::internal::Device::CPU>& cloud,
+    const plapoint::internal::DeviceCloud<double, plamatrix::backend::v1::Device::CPU>& cloud,
     const mesh::HeightGridOptions<double>& options)
 {
     return buildHeightGridImpl(cloud, options);

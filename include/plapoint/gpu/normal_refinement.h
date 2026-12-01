@@ -8,8 +8,8 @@
 #include <cuda_runtime.h>
 
 #include <plamatrix/dense/matrix.h>
-#include <plamatrix/internal/device/device_matrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <plapoint/core/point_cloud.h>
 #include <plapoint/gpu/cuda_check.h>
@@ -54,10 +54,10 @@ public:
 private:
     template <typename OtherScalar>
     friend void smoothNormalsAsync(
-        const plapoint::internal::DeviceCloud<OtherScalar, plamatrix::internal::Device::GPU>&,
+        const plapoint::internal::DeviceCloud<OtherScalar, plamatrix::backend::v1::Device::GPU>&,
         const GpuSpatialIndex<OtherScalar>&,
         int,
-        plamatrix::internal::ResidentMatrix<OtherScalar>&,
+        plamatrix::backend::v1::ResidentMatrix<OtherScalar>&,
         NormalRefinementGpuWorkspace<OtherScalar>&,
         cudaStream_t);
 
@@ -87,17 +87,17 @@ private:
 /// if any selected neighbor normal is non-finite, that point retains its source normal.
 template <typename Scalar>
 void smoothNormalsAsync(
-    const plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    const plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const GpuSpatialIndex<Scalar>& index,
     int k,
-    plamatrix::internal::ResidentMatrix<Scalar>& output,
+    plamatrix::backend::v1::ResidentMatrix<Scalar>& output,
     NormalRefinementGpuWorkspace<Scalar>& workspace,
     cudaStream_t stream);
 
 /// Enqueue in-place normal flips so finite rows point toward the supplied viewpoint.
 template <typename Scalar>
 void orientNormalsTowardViewpointAsync(
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::GPU>& cloud,
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::GPU>& cloud,
     const plamatrix::Matrix<Scalar, 3, 1>& viewpoint,
     cudaStream_t stream);
 

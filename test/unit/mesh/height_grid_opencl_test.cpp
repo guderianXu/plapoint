@@ -8,12 +8,12 @@
 #include <plapoint/opencl/height_grid.h>
 #include <plapoint/filters/detail/geometry_bridge.h>
 #include <plapoint/opencl/opencl_runtime.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 namespace
 {
 
-using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::internal::Device::CPU>;
+using Cloud = plapoint::internal::DeviceCloud<float, plamatrix::backend::v1::Device::CPU>;
 
 Cloud makeHeightPoints()
 {

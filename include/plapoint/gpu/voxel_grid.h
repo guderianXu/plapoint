@@ -3,7 +3,7 @@
 #ifdef PLAPOINT_WITH_CUDA
 
 #include <cuda_runtime.h>
-#include <plamatrix/internal/device/device_matrix.h>
+#include <plamatrix/backend/v1/resident_matrix.h>
 
 namespace plapoint
 {
@@ -28,18 +28,18 @@ namespace plapoint
                                            double* d_out_points,
                                            cudaStream_t stream = 0);
 
-        int voxelGridDownsampleColumnMajor(const plamatrix::internal::ResidentMatrix<float>& points,
+        int voxelGridDownsampleColumnMajor(const plamatrix::backend::v1::ResidentMatrix<float>& points,
                                            float leaf_x,
                                            float leaf_y,
                                            float leaf_z,
-                                           plamatrix::internal::ResidentMatrix<float>& out_points,
+                                           plamatrix::backend::v1::ResidentMatrix<float>& out_points,
                                            cudaStream_t stream = 0);
 
-        int voxelGridDownsampleColumnMajor(const plamatrix::internal::ResidentMatrix<double>& points,
+        int voxelGridDownsampleColumnMajor(const plamatrix::backend::v1::ResidentMatrix<double>& points,
                                            double leaf_x,
                                            double leaf_y,
                                            double leaf_z,
-                                           plamatrix::internal::ResidentMatrix<double>& out_points,
+                                           plamatrix::backend::v1::ResidentMatrix<double>& out_points,
                                            cudaStream_t stream = 0);
 
     } // namespace gpu

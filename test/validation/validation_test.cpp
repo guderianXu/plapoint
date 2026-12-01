@@ -13,7 +13,7 @@
 #include <plapoint/mesh/poisson_reconstruction.h>
 #include <plapoint/io/ply_io.h>
 #include <plamatrix/plamatrix.h>
-#include <plamatrix/internal/core/device.h>
+#include <plamatrix/backend/v1/device.h>
 
 #include <cmath>
 #include <cstring>
@@ -96,8 +96,8 @@ TEST_P(KdTreeValidation, KnnMatchesScipy)
         for (int c = 0; c < 3; ++c)
             mat(i, c) = pts.asFloat(i)[c];
 
-    auto cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>(std::move(mat));
-    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU> tree;
+    auto cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>(std::move(mat));
+    plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU> tree;
     tree.setInputCloud(cloud);
     tree.build();
 
@@ -140,12 +140,12 @@ TEST(VoxelGridValidation, CentroidsMatchReference)
         for (int c = 0; c < 3; ++c)
             mat(i, c) = input.asFloat(i)[c];
 
-    auto cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>(std::move(mat));
-    plapoint::VoxelGrid<Scalar, plamatrix::internal::Device::CPU> vg;
+    auto cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>(std::move(mat));
+    plapoint::VoxelGrid<Scalar, plamatrix::backend::v1::Device::CPU> vg;
     vg.setInputCloud(cloud);
     vg.setLeafSize(leaf, leaf, leaf);
 
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> output;
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> output;
     vg.filter(output);
 
     // Same voxel count?
@@ -189,13 +189,13 @@ TEST(NormalEstimationValidation, SphereNormals)
         for (int c = 0; c < 3; ++c)
             mat(i, c) = input.asFloat(i)[c];
 
-    auto cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>(std::move(mat));
+    auto cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>(std::move(mat));
 
-    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::internal::Device::CPU>>();
+    auto tree = std::make_shared<plapoint::search::internal::DeviceKdTree<Scalar, plamatrix::backend::v1::Device::CPU>>();
     tree->setInputCloud(cloud);
     tree->build();
 
-    plapoint::MatrixNormalEstimation<Scalar, plamatrix::internal::Device::CPU> ne;
+    plapoint::MatrixNormalEstimation<Scalar, plamatrix::backend::v1::Device::CPU> ne;
     ne.setInputCloud(cloud);
     ne.setSearchMethod(tree);
     ne.setKSearch(K);
@@ -243,15 +243,15 @@ TEST(ICPValidation, RecoversKnownTransform)
             tgt_mat(i, c) = static_cast<Scalar>(tgt_data.asDouble(i)[c]);
         }
 
-    auto source = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>(std::move(src_mat));
-    auto target = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>(std::move(tgt_mat));
+    auto source = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>(std::move(src_mat));
+    auto target = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>(std::move(tgt_mat));
 
-    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::internal::Device::CPU> icp;
+    plapoint::MatrixIterativeClosestPoint<Scalar, plamatrix::backend::v1::Device::CPU> icp;
     icp.setInputSource(source);
     icp.setInputTarget(target);
     icp.setMaxIterations(50);
 
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> output;
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> output;
     icp.align(output);
 
     EXPECT_TRUE(icp.hasConverged());
@@ -320,14 +320,14 @@ TEST(RadiusOutlierRemovalValidation, MatchesScipy)
         for (int c = 0; c < 3; ++c)
             mat(i, c) = input.asFloat(i)[c];
 
-    auto cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>(std::move(mat));
+    auto cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>(std::move(mat));
 
-    plapoint::RadiusOutlierRemoval<Scalar, plamatrix::internal::Device::CPU> ror;
+    plapoint::RadiusOutlierRemoval<Scalar, plamatrix::backend::v1::Device::CPU> ror;
     ror.setInputCloud(cloud);
     ror.setRadius(Scalar(1.0));
     ror.setMinNeighbors(5);
 
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> output;
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> output;
     ror.filter(output);
 
     // Count expected inliers
@@ -356,13 +356,13 @@ TEST(UniformDownsampleValidation, MatchesReference)
         for (int c = 0; c < 3; ++c)
             mat(i, c) = input.asFloat(i)[c];
 
-    auto cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU>>(std::move(mat));
+    auto cloud = std::make_shared<plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU>>(std::move(mat));
 
-    plapoint::UniformDownsample<Scalar, plamatrix::internal::Device::CPU> ud;
+    plapoint::UniformDownsample<Scalar, plamatrix::backend::v1::Device::CPU> ud;
     ud.setInputCloud(cloud);
     ud.setStep(step);
 
-    plapoint::internal::DeviceCloud<Scalar, plamatrix::internal::Device::CPU> output;
+    plapoint::internal::DeviceCloud<Scalar, plamatrix::backend::v1::Device::CPU> output;
     ud.filter(output);
 
     EXPECT_EQ(static_cast<int>(output.size()), ref_out.rows);
