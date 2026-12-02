@@ -179,9 +179,9 @@ public:
     /// Construct an empty Nx3 point cloud.
     GeometryCloud() : _points(0, 3) {}
 
-    /// Construct an Nx3 point cloud with all coordinates value-initialized.
+    /// Construct an Nx3 point cloud with all coordinates set to zero.
     explicit GeometryCloud(size_t num_points)
-        : _points(static_cast<plamatrix::Index>(num_points), 3) {}
+        : _points(MatrixType::Zero(static_cast<plamatrix::Index>(num_points), 3)) {}
 
     /// Construct from an Nx3 matrix, throwing if the matrix does not have three columns.
     explicit GeometryCloud(MatrixType&& pts)

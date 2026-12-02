@@ -8,6 +8,30 @@
 #include <utility>
 #include <vector>
 
+TEST(GeometryCloudTest, SizedConstructionInitializesEveryCoordinateToZero)
+{
+    using Cloud = plapoint::GeometryCloud<float>;
+    constexpr plamatrix::Index point_count = 83;
+
+    // Give allocators that recycle blocks a recently used nonzero allocation of this size.
+    {
+        auto points = Cloud::MatrixType::Constant(point_count, 3, 42.0f);
+        ASSERT_EQ(points(point_count - 1, 2), 42.0f);
+    }
+
+    const Cloud cloud(point_count);
+    const auto& points = cloud.points();
+    ASSERT_EQ(points.rows(), point_count);
+    ASSERT_EQ(points.cols(), 3);
+    for (plamatrix::Index row = 0; row < points.rows(); ++row)
+    {
+        for (plamatrix::Index col = 0; col < points.cols(); ++col)
+        {
+            ASSERT_EQ(points(row, col), 0.0f) << "point " << row << ", coordinate " << col;
+        }
+    }
+}
+
 TEST(GeometryCloudTest, OwnsAttributesTopologyAndMaterialsAcrossMoveAndBackendRoundTrip)
 {
     using Cloud = plapoint::GeometryCloud<float>;
